@@ -50,17 +50,22 @@ this is mostly of interest for package maintainers in distributions.
 
 The build produces a number of artifacts:
  * `./target/release/ripasso-cursive` - the main application binary, with the curses TUI
- * `./target/release/ripasso-gtk` - the GTK application, still in an experimental phase
+ * `./target/release/ripasso-gtk` - the GTK application
  * `./target/man-page/cursive/ripasso-cursive.1` - The manual page for ripasso-cursive
- * `./target/translations/cursive/de.mo` - german translation
- * `./target/translations/cursive/fr.mo` - french translation
- * `./target/translations/cursive/it.mo` - italian translation
- * `./target/translations/cursive/nb.mo` - norwegian bokmål translation
- * `./target/translations/cursive/nn.mo` - norwegian nynorsk translation
- * `./target/translations/cursive/sv.mo` - swedish translation
+ * `./target/man-page/gtk/ripasso-gtk.1` - The manual page for ripasso-gtk
+ * `./target/translations/cursive/*.mo` - translations for ripasso-cursive
+ * `./target/translations/gtk/*.mo` - translations for ripasso-gtk
+
+Both frontends are translated to german, spanish, french, italian, norwegian
+bokmål, norwegian nynorsk, russian and swedish.
 
 The translation files are in gettext binary format, and should be installed in
-`/usr/share/locale/{}/LC_MESSAGES/ripasso-cursive.mo` where `{}` should be replaced
+`/usr/share/locale/{}/LC_MESSAGES/ripasso-cursive.mo` and
+`/usr/share/locale/{}/LC_MESSAGES/ripasso-gtk.mo`, where `{}` should be replaced
 with the locale. If that location doesn't conform to your distribution's guidelines,
 then you can supply the environmental variable `TRANSLATION_INPUT_PATH` when building
 to specify another.
+
+The GTK frontend also expects its `logo.svg` to be available through its
+GResource bundle, which is compiled into the binary, so nothing needs to be
+installed for the about dialog to find it.

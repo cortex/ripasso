@@ -13,8 +13,6 @@ version = "0.8.0"
 [workspace.dependencies]
 # local crates
 ripasso = { path = "./crates/ripasso", version = "0.8.0" }
-ripasso-cursive = { path = "./crates/ripasso-cursive", version = "0.8.0" }
-ripasso-gtk = { path = "./crates/ripasso-gtk", version = "0.8.0" }
 
 # non-local crates
 anyhow = "1"

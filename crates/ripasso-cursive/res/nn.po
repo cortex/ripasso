@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2024-09-19 15:10+0200\n"
+"POT-Creation-Date: 2026-07-19 14:59+0200\n"
 "PO-Revision-Date: 2019-12-27 19:09+0100\n"
 "Last-Translator: Eivind Syvertsen <eivindsy+ripasso@pvv.org>\n"
 "Language-Team: \n"
@@ -18,7 +18,7 @@ msgstr ""
 "X-Generator: Poedit 2.0.6\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: cursive/src/main.rs:1166
+#: crates/ripasso-cursive/src/main.rs:1276
 msgid ""
 "A password manager that uses the file format of the standard unix password "
 "manager 'pass', implemented in Rust. Ripasso reads $HOME/.password-store/ by "
@@ -30,304 +30,338 @@ msgstr ""
 "store/ som standardoppsett. For å lese frå ei anna mappe, sett "
 "miljøvariabelen PASSWORD_STORE_DIR."
 
-#: cursive/src/main.rs:694
+#: crates/ripasso-cursive/src/main.rs:825
 msgid "Add new password"
 msgstr "Legg til nytt passord"
 
-#: cursive/src/main.rs:810
+#: crates/ripasso-cursive/src/main.rs:940
 msgid "Added team member to password store"
 msgstr "La til gruppemedlem i passordlageret"
 
-#: cursive/src/wizard.rs:75
+#: crates/ripasso-cursive/src/wizard.rs:79
 msgid "Also create a git repository for the encrypted files?"
 msgstr "Opprett også eit git-depot for dei krypterte filene?"
 
-#: cursive/src/main.rs:272
+#: crates/ripasso-cursive/src/main.rs:275
 msgid "Are you sure you want to delete the password?"
 msgstr "Er du sikker du vil fjerne passordet?"
 
-#: cursive/src/main.rs:748
+#: crates/ripasso-cursive/src/main.rs:890
 msgid "Are you sure you want to remove this person?"
 msgstr "Er du sikker du vil fjerne denne personen?"
 
-#: cursive/src/main.rs:773
+#: crates/ripasso-cursive/src/main.rs:915
 msgid ""
 "Can't import team member due to that the GPG trust relationship level isn't "
 "Ultimate"
 msgstr ""
 
-#: cursive/src/main.rs:280 cursive/src/main.rs:550 cursive/src/main.rs:704
-#: cursive/src/main.rs:758 cursive/src/main.rs:862 cursive/src/main.rs:1253
-#: cursive/src/main.rs:1291 cursive/src/main.rs:1777 cursive/src/main.rs:1923
-#: cursive/src/wizard.rs:145
+#: crates/ripasso-cursive/src/main.rs:283
+#: crates/ripasso-cursive/src/main.rs:570
+#: crates/ripasso-cursive/src/main.rs:843
+#: crates/ripasso-cursive/src/main.rs:900
+#: crates/ripasso-cursive/src/main.rs:991
+#: crates/ripasso-cursive/src/main.rs:1363
+#: crates/ripasso-cursive/src/main.rs:1402
+#: crates/ripasso-cursive/src/main.rs:1895
+#: crates/ripasso-cursive/src/main.rs:2064
+#: crates/ripasso-cursive/src/wizard.rs:148
 msgid "Cancel"
 msgstr "Avbryt"
 
-#: cursive/src/main.rs:431 cursive/src/main.rs:450 cursive/src/main.rs:643
+#: crates/ripasso-cursive/src/main.rs:435
+#: crates/ripasso-cursive/src/main.rs:469
+#: crates/ripasso-cursive/src/main.rs:664
 msgid "Close"
 msgstr ""
 
-#: cursive/src/main.rs:212
+#: crates/ripasso-cursive/src/main.rs:214
 #, fuzzy
 msgid "Copied MFA code to copy buffer"
 msgstr "Passordet er kopiert til utklippstavla for 40 sekunder"
 
-#: cursive/src/main.rs:237
+#: crates/ripasso-cursive/src/main.rs:239
 #, fuzzy
 msgid "Copied file name to copy buffer"
 msgstr "Passordet er kopiert til utklippstavla for 40 sekunder"
 
-#: cursive/src/main.rs:187
+#: crates/ripasso-cursive/src/main.rs:189
 #, fuzzy
 msgid "Copied first line of password to copy buffer for 40 seconds"
 msgstr "Passordet er kopiert til utklippstavla for 40 sekunder"
 
-#: cursive/src/main.rs:158
+#: crates/ripasso-cursive/src/main.rs:160
 msgid "Copied password to copy buffer for 40 seconds"
 msgstr "Passordet er kopiert til utklippstavla for 40 sekunder"
 
-#: cursive/src/main.rs:2283
+#: crates/ripasso-cursive/src/main.rs:2490
 msgid "Copy (ctrl-y)"
 msgstr "Kopier (ctrl-y)"
 
-#: cursive/src/main.rs:2290
+#: crates/ripasso-cursive/src/main.rs:2497
 #, fuzzy
 msgid "Copy MFA Code (ctrl-b)"
 msgstr "Kopier (ctrl-y)"
 
-#: cursive/src/main.rs:2289
+#: crates/ripasso-cursive/src/main.rs:2496
 #, fuzzy
 msgid "Copy Name (ctrl-u)"
 msgstr "Kopier (ctrl-y)"
 
-#: cursive/src/wizard.rs:77 cursive/src/wizard.rs:98 cursive/src/wizard.rs:142
+#: crates/ripasso-cursive/src/wizard.rs:81
+#: crates/ripasso-cursive/src/wizard.rs:102
+#: crates/ripasso-cursive/src/wizard.rs:145
 msgid "Create"
 msgstr "Opprett"
 
-#: cursive/src/main.rs:2308
+#: crates/ripasso-cursive/src/main.rs:2515
 msgid "Create (ins) "
 msgstr "Opprett (ins) "
 
-#: cursive/src/main.rs:606
+#: crates/ripasso-cursive/src/main.rs:626
 msgid "Created new password"
 msgstr "Oppretta eit nytt passord"
 
-#: cursive/src/main.rs:2314
+#: crates/ripasso-cursive/src/main.rs:2521
 msgid "Delete (del)"
 msgstr "Fjern (del)"
 
-#: cursive/src/main.rs:737
+#: crates/ripasso-cursive/src/main.rs:878
 msgid "Deleted team member from password store"
 msgstr "Fjerna gruppemedlem frå passordlageret"
 
-#: cursive/src/main.rs:840 cursive/src/main.rs:1690 cursive/src/main.rs:1853
+#: crates/ripasso-cursive/src/main.rs:968
+#: crates/ripasso-cursive/src/main.rs:1749
+#: crates/ripasso-cursive/src/main.rs:1971
 msgid "Directory: "
 msgstr ""
 
-#: cursive/src/main.rs:1292
+#: crates/ripasso-cursive/src/main.rs:1403
 msgid "Download"
 msgstr ""
 
-#: cursive/src/main.rs:1289
+#: crates/ripasso-cursive/src/main.rs:1400
 msgid ""
 "Download pgp data from keys.openpgp.org and import them into your key ring?"
 msgstr ""
 
-#: cursive/src/main.rs:1979
+#: crates/ripasso-cursive/src/main.rs:2120
 #, fuzzy
 msgid "Edit password stores"
 msgstr "La til gruppemedlem i passordlageret"
 
-#: cursive/src/main.rs:1772
+#: crates/ripasso-cursive/src/main.rs:1890
 msgid "Edit store config"
 msgstr ""
 
-#: cursive/src/main.rs:1701 cursive/src/main.rs:1863
+#: crates/ripasso-cursive/src/main.rs:1766
+#: crates/ripasso-cursive/src/main.rs:1986
 msgid "Enforce signing of .gpg-id file: "
 msgstr ""
 
-#: cursive/src/helpers.rs:45
+#: crates/ripasso-cursive/src/helpers.rs:43
 msgid "Error"
 msgstr "Feil"
 
-#: cursive/src/main.rs:2274 cursive/src/wizard.rs:134
+#: crates/ripasso-cursive/src/main.rs:2403
+#: crates/ripasso-cursive/src/wizard.rs:137
 msgid "F1: Menu | "
 msgstr "F1: Meny | "
 
-#: cursive/src/main.rs:333
+#: crates/ripasso-cursive/src/main.rs:336
 msgid "File History"
 msgstr ""
 
-#: cursive/src/main.rs:2302
+#: crates/ripasso-cursive/src/main.rs:2509
 msgid "File History (ctrl-h)"
 msgstr ""
 
-#: cursive/src/main.rs:884
+#: crates/ripasso-cursive/src/main.rs:1013
 msgid "Full"
 msgstr ""
 
-#: cursive/src/main.rs:1298
+#: crates/ripasso-cursive/src/main.rs:1409
 msgid "GPG Download"
 msgstr ""
 
-#: cursive/src/main.rs:829
+#: crates/ripasso-cursive/src/main.rs:957
 msgid "GPG Key ID: "
 msgstr "GPG-nøkkel-ID: "
 
-#: cursive/src/main.rs:443 cursive/src/main.rs:695
-msgid "Generate"
-msgstr "Generer"
+#: crates/ripasso-cursive/src/main.rs:456
+#: crates/ripasso-cursive/src/main.rs:837
+msgid "Generate Passphrase"
+msgstr ""
 
-#: cursive/src/wizard.rs:83
+#: crates/ripasso-cursive/src/main.rs:447
+#: crates/ripasso-cursive/src/main.rs:834
+#, fuzzy
+msgid "Generate Password"
+msgstr "Oppretta eit nytt passord"
+
+#: crates/ripasso-cursive/src/wizard.rs:87
 msgid "Git Init"
 msgstr "Git Init"
 
-#: cursive/src/main.rs:2334
+#: crates/ripasso-cursive/src/main.rs:2541
 msgid "Git Pull (ctrl-f)"
 msgstr "Git Pull (ctrl-f)"
 
-#: cursive/src/main.rs:2340
+#: crates/ripasso-cursive/src/main.rs:2547
 msgid "Git Push (ctrl-g)"
 msgstr "Git Push (ctrl-g)"
 
-#: cursive/src/main.rs:1254
+#: crates/ripasso-cursive/src/main.rs:1364
 msgid "Import"
 msgstr ""
 
-#: cursive/src/main.rs:2354
+#: crates/ripasso-cursive/src/main.rs:2561
 msgid "Import PGP Certificate from text"
 msgstr ""
 
-#: cursive/src/main.rs:1234 cursive/src/main.rs:1275
+#: crates/ripasso-cursive/src/main.rs:1343
+#: crates/ripasso-cursive/src/main.rs:1385
 msgid "Import Results"
 msgstr ""
 
-#: cursive/src/wizard.rs:149
+#: crates/ripasso-cursive/src/wizard.rs:152
 msgid "Init"
 msgstr "Initialiser"
 
-#: cursive/src/wizard.rs:35
+#: crates/ripasso-cursive/src/wizard.rs:39
 msgid "Initialized password repo with Ripasso"
 msgstr "Oppretta eit passordlager med Ripasso"
 
-#: cursive/src/main.rs:423 cursive/src/main.rs:639
+#: crates/ripasso-cursive/src/main.rs:427
+#: crates/ripasso-cursive/src/main.rs:660
 msgid ""
 "It seems like you are trying to save a TOTP code to the password store. This "
 "will reduce your 2FA solution to just 1FA, do you want to proceed?"
 msgstr ""
 
-#: cursive/src/main.rs:2396
+#: crates/ripasso-cursive/src/main.rs:2466
 msgid "Manage"
 msgstr ""
 
-#: cursive/src/main.rs:1252
+#: crates/ripasso-cursive/src/main.rs:1362
 msgid "Manual GPG Import"
 msgstr ""
 
-#: cursive/src/main.rs:885
+#: crates/ripasso-cursive/src/main.rs:1014
 msgid "Marginal"
 msgstr ""
 
-#: cursive/src/main.rs:1679 cursive/src/main.rs:1843
+#: crates/ripasso-cursive/src/main.rs:1732
+#: crates/ripasso-cursive/src/main.rs:1956
 msgid "Name: "
 msgstr ""
 
-#: cursive/src/main.rs:886
+#: crates/ripasso-cursive/src/main.rs:1015
 msgid "Never"
 msgstr ""
 
-#: cursive/src/main.rs:529
+#: crates/ripasso-cursive/src/main.rs:548
 msgid "New file name: "
 msgstr ""
 
-#: cursive/src/main.rs:1908
+#: crates/ripasso-cursive/src/main.rs:2049
 msgid "New store config"
 msgstr ""
 
-#: cursive/src/wizard.rs:80
+#: crates/ripasso-cursive/src/wizard.rs:84
 msgid "No"
 msgstr "Nei"
 
-#: cursive/src/main.rs:2069
+#: crates/ripasso-cursive/src/main.rs:2589
 msgid "No home directory set"
 msgstr ""
 
-#: cursive/src/main.rs:898
+#: crates/ripasso-cursive/src/main.rs:1027
 msgid "Not Usable"
 msgstr ""
 
-#: cursive/src/main.rs:682
+#: crates/ripasso-cursive/src/main.rs:807
 msgid "Note: "
 msgstr ""
 
-#: cursive/src/helpers.rs:44 cursive/src/main.rs:334 cursive/src/main.rs:1001
-#: cursive/src/main.rs:1076 cursive/src/main.rs:1233 cursive/src/main.rs:1274
-#: cursive/src/main.rs:1980
+#: crates/ripasso-cursive/src/helpers.rs:42
+#: crates/ripasso-cursive/src/main.rs:337
+#: crates/ripasso-cursive/src/main.rs:1121
+#: crates/ripasso-cursive/src/main.rs:1188
+#: crates/ripasso-cursive/src/main.rs:1342
+#: crates/ripasso-cursive/src/main.rs:1384
+#: crates/ripasso-cursive/src/main.rs:2121
 msgid "Ok"
 msgstr "Ok"
 
-#: cursive/src/main.rs:519
+#: crates/ripasso-cursive/src/main.rs:538
 msgid "Old file name: "
 msgstr ""
 
-#: cursive/src/main.rs:2296
+#: crates/ripasso-cursive/src/main.rs:2503
 msgid "Open (ctrl-o)"
 msgstr "Opne (ctrl-o)"
 
-#: cursive/src/main.rs:2281
+#: crates/ripasso-cursive/src/main.rs:2488
 msgid "Operations"
 msgstr "Handlingar"
 
-#: cursive/src/main.rs:1726
+#: crates/ripasso-cursive/src/main.rs:1802
 msgid "Own key fingerprint: "
 msgstr ""
 
-#: cursive/src/main.rs:1712 cursive/src/main.rs:1870
+#: crates/ripasso-cursive/src/main.rs:1782
+#: crates/ripasso-cursive/src/main.rs:1997
 msgid "PGP Implementation: "
 msgstr ""
 
-#: cursive/src/main.rs:277
+#: crates/ripasso-cursive/src/main.rs:826
+#, fuzzy
+msgid "Password Options"
+msgstr "Passord: "
+
+#: crates/ripasso-cursive/src/main.rs:280
 msgid "Password deleted"
 msgstr "Passordet blei fjerna"
 
-#: cursive/src/main.rs:671
+#: crates/ripasso-cursive/src/main.rs:795
 msgid "Password: "
 msgstr "Passord: "
 
-#: cursive/src/main.rs:661
+#: crates/ripasso-cursive/src/main.rs:784
 msgid "Path: "
 msgstr "Søkesti: "
 
-#: cursive/src/main.rs:2347
+#: crates/ripasso-cursive/src/main.rs:2554
 msgid "Pull PGP Certificates"
 msgstr ""
 
-#: cursive/src/main.rs:1218
+#: crates/ripasso-cursive/src/main.rs:1327
 msgid "Pulled from remote git repository"
 msgstr "Henta frå eksternt git-depot"
 
-#: cursive/src/main.rs:1182
+#: crates/ripasso-cursive/src/main.rs:1292
 msgid "Pushed to remote git repository"
 msgstr "Sende til eksternt git-depot"
 
-#: cursive/src/main.rs:2361
+#: crates/ripasso-cursive/src/main.rs:2568
 msgid "Quit (esc)"
 msgstr "Avslutt (esc)"
 
-#: cursive/src/main.rs:545
+#: crates/ripasso-cursive/src/main.rs:565
 msgid "Rename"
 msgstr ""
 
-#: cursive/src/main.rs:544
+#: crates/ripasso-cursive/src/main.rs:564
 msgid "Rename File"
 msgstr ""
 
-#: cursive/src/main.rs:2320
+#: crates/ripasso-cursive/src/main.rs:2527
 #, fuzzy
 msgid "Rename file (ctrl-r)"
 msgstr "Gruppemedlemmar (ctrl-v)"
 
-#: cursive/src/wizard.rs:95
+#: crates/ripasso-cursive/src/wizard.rs:99
 msgid ""
 "Ripasso uses GPG in order to encrypt the stored passwords.\n"
 "Please enter your GPG key ID"
@@ -335,72 +369,80 @@ msgstr ""
 "Ripasso nyttar GPG for å kryptere dei lagra passorda.\n"
 "Ver venleg og oppgje GPG-nøkkel-ID-en din"
 
-#: cursive/src/main.rs:416 cursive/src/main.rs:424 cursive/src/main.rs:640
-#: cursive/src/main.rs:701 cursive/src/main.rs:1773 cursive/src/main.rs:1909
+#: crates/ripasso-cursive/src/main.rs:420
+#: crates/ripasso-cursive/src/main.rs:428
+#: crates/ripasso-cursive/src/main.rs:661
+#: crates/ripasso-cursive/src/main.rs:840
+#: crates/ripasso-cursive/src/main.rs:1891
+#: crates/ripasso-cursive/src/main.rs:2050
 msgid "Save"
 msgstr "Lagre"
 
-#: cursive/src/main.rs:1746 cursive/src/main.rs:1888
+#: crates/ripasso-cursive/src/main.rs:1866
+#: crates/ripasso-cursive/src/main.rs:2031
 #, fuzzy
 msgid "Store Members: "
 msgstr "Gruppemedlemmar"
 
-#: cursive/src/main.rs:2399
+#: crates/ripasso-cursive/src/main.rs:2572
 msgid "Stores"
 msgstr ""
 
-#: cursive/src/main.rs:1000 cursive/src/main.rs:1075
+#: crates/ripasso-cursive/src/main.rs:1120
+#: crates/ripasso-cursive/src/main.rs:1187
 msgid "Team Members"
 msgstr "Gruppemedlemmar"
 
-#: cursive/src/main.rs:2326
+#: crates/ripasso-cursive/src/main.rs:2533
 msgid "Team Members (ctrl-v)"
 msgstr "Gruppemedlemmar (ctrl-v)"
 
-#: cursive/src/helpers.rs:37
+#: crates/ripasso-cursive/src/helpers.rs:35
 msgid "Team member with key id {} isn't in your GPG keyring, fetch it first"
 msgstr ""
 
-#: cursive/src/main.rs:2150
+#: crates/ripasso-cursive/src/main.rs:2256
 msgid ""
 "The password store is backed by a git repository, but there is passwords "
 "there that's not in git. Please add them, otherwise they might get lost."
 msgstr ""
 
-#: cursive/src/main.rs:883
+#: crates/ripasso-cursive/src/main.rs:1012
 msgid "Ultimate"
 msgstr ""
 
-#: cursive/src/wizard.rs:69
+#: crates/ripasso-cursive/src/wizard.rs:73
 msgid "Unable to write file"
 msgstr "Klarte ikkje å skrive fila"
 
-#: cursive/src/main.rs:887
+#: crates/ripasso-cursive/src/main.rs:1016
 msgid "Undefined"
 msgstr ""
 
-#: cursive/src/main.rs:888
+#: crates/ripasso-cursive/src/main.rs:1017
 msgid "Unknown"
 msgstr ""
 
-#: cursive/src/main.rs:2047 cursive/src/main.rs:2055
+#: crates/ripasso-cursive/src/main.rs:2276
 msgid "Unknown argument, usage: ripasso-cursive [-h|--help]"
 msgstr ""
 
-#: cursive/src/main.rs:1589 cursive/src/main.rs:1634 cursive/src/main.rs:1823
+#: crates/ripasso-cursive/src/main.rs:1685
+#: crates/ripasso-cursive/src/main.rs:1723
+#: crates/ripasso-cursive/src/main.rs:1947
 msgid "Updated config file"
 msgstr ""
 
-#: cursive/src/main.rs:382
+#: crates/ripasso-cursive/src/main.rs:385
 #, fuzzy
 msgid "Updated password entry"
 msgstr "Oppretta eit nytt passord"
 
-#: cursive/src/main.rs:900
+#: crates/ripasso-cursive/src/main.rs:1029
 msgid "Usable"
 msgstr ""
 
-#: cursive/src/wizard.rs:141
+#: crates/ripasso-cursive/src/wizard.rs:144
 #, fuzzy
 msgid ""
 "Welcome to Ripasso, it seems like you don't have a password store directory "
@@ -411,11 +453,13 @@ msgstr ""
 "Velkomen til Ripasso! Det ser ut som du ikkje har noka mappe for "
 "passordlageret enno, vil du opprette ei?"
 
-#: cursive/src/main.rs:274 cursive/src/main.rs:750 cursive/src/main.rs:856
+#: crates/ripasso-cursive/src/main.rs:277
+#: crates/ripasso-cursive/src/main.rs:892
+#: crates/ripasso-cursive/src/main.rs:985
 msgid "Yes"
 msgstr "Ja"
 
-#: cursive/src/main.rs:2144
+#: crates/ripasso-cursive/src/main.rs:2250
 msgid ""
 "You haven't configured you name and email in git, doing so will make "
 "cooperation with your team easier, you can do it like this:\n"
@@ -427,18 +471,26 @@ msgid ""
 "git config --global commit.gpgsign true"
 msgstr ""
 
-#: cursive/src/main.rs:1984
+#: crates/ripasso-cursive/src/main.rs:2125
 msgid "ctrl-e: Edit | "
 msgstr ""
 
-#: cursive/src/main.rs:1006 cursive/src/main.rs:1081 cursive/src/main.rs:1986
+#: crates/ripasso-cursive/src/main.rs:1126
+#: crates/ripasso-cursive/src/main.rs:1193
+#: crates/ripasso-cursive/src/main.rs:2127
 msgid "del: Remove"
 msgstr "del: Fjern"
 
-#: cursive/src/main.rs:1005 cursive/src/main.rs:1080 cursive/src/main.rs:1985
+#: crates/ripasso-cursive/src/main.rs:1125
+#: crates/ripasso-cursive/src/main.rs:1192
+#: crates/ripasso-cursive/src/main.rs:2126
 msgid "ins: Add | "
 msgstr "ins: Legg til | "
 
-#: cursive/src/main.rs:1113 cursive/src/main.rs:1135
+#: crates/ripasso-cursive/src/main.rs:1224
+#: crates/ripasso-cursive/src/main.rs:1245
 msgid "n/a"
 msgstr "i/t"
+
+#~ msgid "Generate"
+#~ msgstr "Generer"

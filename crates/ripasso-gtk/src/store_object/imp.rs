@@ -15,31 +15,30 @@ use ripasso::pass::PasswordStore;
 
 use crate::utils::PasswordStoreBoxed;
 
-// Object holding the state
+/// Object holding the state of one password store.
 #[derive(Default)]
-pub struct CollectionObject {
+pub struct StoreObject {
     pub title: RefCell<String>,
     pub passwords: OnceCell<gio::ListStore>,
     pub store: RefCell<Arc<Mutex<PasswordStore>>>,
-    pub user_config_dir: RefCell<PathBuf>,
+    /// `$XDG_DATA_HOME`, where PGP certificates are imported (REQ-20).
+    pub data_home: RefCell<PathBuf>,
 }
 
-// The central trait for subclassing a GObject
 #[glib::object_subclass]
-impl ObjectSubclass for CollectionObject {
-    const NAME: &'static str = "RipassoCollectionObject";
-    type Type = super::CollectionObject;
+impl ObjectSubclass for StoreObject {
+    const NAME: &'static str = "RipassoStoreObject";
+    type Type = super::StoreObject;
 }
 
-// Trait shared by all GObjects
-impl ObjectImpl for CollectionObject {
+impl ObjectImpl for StoreObject {
     fn properties() -> &'static [ParamSpec] {
         static PROPERTIES: Lazy<Vec<ParamSpec>> = Lazy::new(|| {
             vec![
                 ParamSpecString::builder("title").build(),
                 ParamSpecObject::builder::<gio::ListStore>("passwords").build(),
                 ParamSpecBoxed::builder::<PasswordStoreBoxed>("store").build(),
-                ParamSpecString::builder("user-config-dir").build(),
+                ParamSpecString::builder("data-home").build(),
             ]
         });
         PROPERTIES.as_ref()
@@ -59,7 +58,7 @@ impl ObjectImpl for CollectionObject {
                     .expect("The value needs to be of type `gio::ListStore`.");
                 self.passwords
                     .set(input_value)
-                    .expect("Could not set password");
+                    .expect("Could not set passwords");
             }
             "store" => {
                 let input_value: PasswordStoreBoxed = value
@@ -68,14 +67,14 @@ impl ObjectImpl for CollectionObject {
 
                 *self.store.borrow_mut() = input_value.into_refcounted();
             }
-            "user-config-dir" => {
+            "data-home" => {
                 let input_value: String = value
                     .get()
                     .expect("The value needs to be of type `String`.");
 
-                *self.user_config_dir.borrow_mut() = PathBuf::from(input_value);
+                *self.data_home.borrow_mut() = PathBuf::from(input_value);
             }
-            _ => unimplemented!(),
+            _ => unimplemented!("unknown property `{}`", pspec.name()),
         }
     }
 
@@ -85,9 +84,15 @@ impl ObjectImpl for CollectionObject {
             "passwords" => self
                 .passwords
                 .get()
-                .expect("Could not get passwords.")
+                .expect("`passwords` is set when the object is constructed")
                 .to_value(),
-            _ => unimplemented!(),
+            "data-home" => self
+                .data_home
+                .borrow()
+                .to_string_lossy()
+                .to_string()
+                .to_value(),
+            _ => unimplemented!("unknown property `{}`", pspec.name()),
         }
     }
 }

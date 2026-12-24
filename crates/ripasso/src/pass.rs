@@ -469,14 +469,7 @@ impl PasswordStore {
 
         match git2::Config::open_default() {
             Err(_) => false,
-            Ok(config) => {
-                let user_name = config.get_string("user.name");
-
-                if user_name.is_err() {
-                    return false;
-                }
-                true
-            }
+            Ok(config) => config.get_string("user.name").is_ok(),
         }
     }
 
@@ -1251,7 +1244,13 @@ pub fn pgp_import(store: &mut PasswordStore, text: &str, config_path: &Path) -> 
 fn search_normalized(s: &str) -> String {
     s.to_lowercase()
 }
-fn search_matches(s: &str, q: &str) -> bool {
+
+/// Returns `true` if the entry name `s` matches the search query `q`.
+///
+/// Matching is a case-insensitive substring test. This is the one place the rule
+/// is defined, so that every frontend searches identically.
+#[must_use]
+pub fn search_matches(s: &str, q: &str) -> bool {
     search_normalized(s)
         .as_str()
         .contains(search_normalized(q).as_str())

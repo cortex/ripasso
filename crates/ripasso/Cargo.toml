@@ -37,3 +37,6 @@ criterion.workspace = true
 [[bench]]
 name = "library_benchmark"
 harness = false
+
+[lints]
+workspace = true

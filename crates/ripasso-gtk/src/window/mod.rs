@@ -1,20 +1,25 @@
 mod imp;
 
-use std::{
-    collections::HashMap,
-    path::{Path, PathBuf},
-    sync::{Arc, Mutex},
-};
+use std::path::{Path, PathBuf};
 
 use glib::{Object, clone};
 use gtk4::{
-    AboutDialog, CustomFilter, Entry, FilterListModel, Label, ListBox, ListBoxRow, NoSelection,
-    SelectionMode, gio, glib, glib::BindingFlags, pango,
+    CustomFilter, FilterListModel, Label, ListBoxRow, MenuButton, SelectionMode, gio, glib,
+    glib::BindingFlags, pango,
 };
-use libadwaita::{ActionRow, AlertDialog, ResponseAppearance, prelude::*, subclass::prelude::*};
-use ripasso::{crypto::CryptoImpl, pass::PasswordStore};
+use libadwaita::{ActionRow, Toast, prelude::*, subclass::prelude::*};
+use ripasso::pass::{Error, RepositoryStatus, Result, search_matches};
 
-use crate::{collection_object::CollectionObject, password_object::PasswordObject};
+use crate::{
+    clipboard, dialogs,
+    i18n::translate_tree,
+    password_object::PasswordObject,
+    paths::Paths,
+    store_object::StoreObject,
+    stores::{StoreList, get_stores, to_store_list, validate_stores_config},
+    tr,
+    utils::{error_dialog, info_dialog},
+};
 
 glib::wrapper! {
     pub struct Window(ObjectSubclass<imp::Window>)
@@ -25,232 +30,125 @@ glib::wrapper! {
 
 impl Window {
     pub fn new(app: &libadwaita::Application) -> Self {
-        // Create new window
         Object::builder().property("application", app).build()
     }
 
-    fn passwords(&self) -> gio::ListStore {
-        self.current_collection().passwords()
+    // ---------------------------------------------------------------- setup
+
+    fn setup(&self) {
+        // The `.ui` templates carry English source strings; translate them
+        // through the same catalog the rest of the application uses.
+        translate_tree(self);
+
+        self.setup_menus();
+        self.setup_stores();
+        self.setup_callbacks();
+        self.setup_actions();
+        self.load_config();
     }
 
-    fn current_collection(&self) -> CollectionObject {
-        self.imp()
-            .current_collection
-            .borrow()
-            .clone()
-            .expect("`current_collection` should be set in `set_current_collections`.")
+    fn setup_menus(&self) {
+        let imp = self.imp();
+
+        imp.main_menu_button
+            .set_menu_model(Some(&Self::main_menu()));
+        imp.placeholder_menu_button
+            .set_menu_model(Some(&Self::main_menu()));
+        imp.store_menu_button
+            .set_menu_model(Some(&Self::store_menu()));
     }
 
-    fn collections(&self) -> gio::ListStore {
-        self.imp()
-            .collections
-            .get()
-            .expect("`collections` should be set in `setup_collections`.")
-            .clone()
-    }
+    /// The menu behind the hamburger button.
+    ///
+    /// Built in code rather than in the `.ui` file because a `GMenu` is not a
+    /// widget, so the template translation pass can't reach it.
+    fn main_menu() -> gio::Menu {
+        let menu = gio::Menu::new();
 
-    fn set_filter(&self) {
-        self.imp()
-            .current_filter_model
-            .borrow()
-            .clone()
-            .expect("`current_filter_model` should be set in `set_current_collection`.")
-            .set_filter(Some(&self.filter()));
-    }
+        let passwords = gio::Menu::new();
+        passwords.append(Some(tr("New Password")), Some("win.new-entry"));
+        passwords.append(Some(tr("Reload Password List")), Some("win.refresh"));
+        menu.append_section(None, &passwords);
 
-    fn filter(&self) -> CustomFilter {
-        CustomFilter::new(clone!(
-            #[weak(rename_to = window)]
-            self,
-            #[upgrade_or_panic]
-            move |obj| {
-                let text = window.imp().entry.text();
+        let git = gio::Menu::new();
+        git.append(Some(tr("Git Pull")), Some("win.git-pull"));
+        git.append(Some(tr("Git Push")), Some("win.git-push"));
+        menu.append_section(None, &git);
 
-                // Get `PasswordObject` from `glib::Object`
-                let password_object = obj
-                    .downcast_ref::<PasswordObject>()
-                    .expect("The object needs to be of type `PasswordObject`.");
-
-                password_object
-                    .property::<String>("name")
-                    .contains(&text.to_string())
-            }
-        ))
-    }
-
-    fn setup_collections(&self) {
-        let collections = gio::ListStore::new::<CollectionObject>();
-        self.imp()
-            .collections
-            .set(collections.clone())
-            .expect("Could not set collections");
-
-        self.imp().collections_list.bind_model(
-            Some(&collections),
-            clone!(
-                #[weak(rename_to = window)]
-                self,
-                #[upgrade_or_panic]
-                move |obj| {
-                    let collection_object = obj
-                        .downcast_ref()
-                        .expect("The object should be of type `CollectionObject`.");
-                    let row = window.create_collection_row(collection_object);
-                    row.upcast()
-                }
-            ),
-        )
-    }
-
-    fn restore_data(&self, home_dir: Option<&Path>, user_config_dir: Option<&Path>) {
-        let (config, home) = ripasso::pass::read_config(None, None, home_dir, user_config_dir)
-            .expect("No config file present");
-
-        let stores = get_stores(&config, &Some(home)).expect("Problem constructing stores");
-        // Convert `Vec<CollectionData>` to `Vec<CollectionObject>`
-        let collections: Vec<CollectionObject> = stores
-            .into_iter()
-            .map(|s| CollectionObject::from_store_data(s, user_config_dir.unwrap()))
-            .collect();
-
-        // Insert restored objects into model
-        self.collections().extend_from_slice(&collections);
-
-        // Set first collection as current
-        if let Some(first_collection) = collections.first() {
-            self.set_current_collection(first_collection.clone());
-        }
-    }
-
-    fn create_collection_row(&self, collection_object: &CollectionObject) -> ListBoxRow {
-        let label = Label::builder()
-            .ellipsize(pango::EllipsizeMode::End)
-            .xalign(0.0)
-            .build();
-
-        collection_object
-            .bind_property("title", &label, "label")
-            .flags(BindingFlags::SYNC_CREATE)
-            .build();
-
-        ListBoxRow::builder().child(&label).build()
-    }
-
-    fn set_current_collection(&self, collection: CollectionObject) {
-        // Wrap model with filter and selection and pass it to the list box
-        let passwords = collection.passwords();
-        let filter_model = FilterListModel::new(Some(passwords.clone()), Some(self.filter()));
-        let selection_model = NoSelection::new(Some(filter_model.clone()));
-        self.imp().passwords_list.bind_model(
-            Some(&selection_model),
-            clone!(
-                #[weak(rename_to = window)]
-                self,
-                #[upgrade_or_panic]
-                move |obj| {
-                    let password_object = obj
-                        .downcast_ref()
-                        .expect("The object should be of type `PasswordObject`.");
-                    let row = window.create_password_row(password_object);
-                    row.upcast()
-                }
-            ),
+        let team = gio::Menu::new();
+        team.append(Some(tr("Team Members")), Some("win.team-members"));
+        team.append(
+            Some(tr("Download PGP Certificates")),
+            Some("win.pgp-download"),
         );
+        team.append(
+            Some(tr("Import PGP Certificate from Text")),
+            Some("win.pgp-import"),
+        );
+        menu.append_section(None, &team);
 
-        // Store filter model
-        self.imp().current_filter_model.replace(Some(filter_model));
+        let about = gio::Menu::new();
+        about.append(
+            Some(tr("Keyboard Shortcuts")),
+            Some("win.show-help-overlay"),
+        );
+        about.append(Some(tr("About Ripasso")), Some("win.about"));
+        menu.append_section(None, &about);
 
-        // If present, disconnect old `passwords_changed` handler
-        if let Some(handler_id) = self.imp().passwords_changed_handler_id.take() {
-            self.passwords().disconnect(handler_id);
-        }
+        menu
+    }
 
-        // Assure that the task list is only visible when it is supposed to
-        self.set_task_list_visible(&passwords);
-        let passwords_changed_handler_id = passwords.connect_items_changed(clone!(
-            #[weak(rename_to = window)]
-            self,
-            #[upgrade_or_panic]
-            move |passwords, _, _, _| {
-                window.set_task_list_visible(passwords);
-            }
-        ));
+    fn store_menu() -> gio::Menu {
+        let menu = gio::Menu::new();
+        menu.append(Some(tr("New Store")), Some("win.store-new"));
+        menu.append(Some(tr("Edit Store")), Some("win.store-edit"));
+        menu.append(Some(tr("Delete Store")), Some("win.store-delete"));
+        menu
+    }
+
+    /// The per-entry menu, shown from the button on each row.
+    fn password_menu() -> gio::Menu {
+        let menu = gio::Menu::new();
+
+        let copy = gio::Menu::new();
+        copy.append(Some(tr("Copy Password")), Some("win.copy-password"));
+        copy.append(Some(tr("Copy First Line")), Some("win.copy-first-line"));
+        copy.append(Some(tr("Copy MFA Code")), Some("win.copy-mfa"));
+        copy.append(Some(tr("Copy File Name")), Some("win.copy-name"));
+        menu.append_section(None, &copy);
+
+        let edit = gio::Menu::new();
+        edit.append(Some(tr("Edit")), Some("win.open-entry"));
+        edit.append(Some(tr("Rename")), Some("win.rename-entry"));
+        edit.append(Some(tr("File History")), Some("win.entry-history"));
+        menu.append_section(None, &edit);
+
+        let destructive = gio::Menu::new();
+        destructive.append(Some(tr("Delete")), Some("win.delete-entry"));
+        menu.append_section(None, &destructive);
+
+        menu
+    }
+
+    fn setup_stores(&self) {
+        let stores = gio::ListStore::new::<StoreObject>();
         self.imp()
-            .passwords_changed_handler_id
-            .replace(Some(passwords_changed_handler_id));
+            .stores
+            .set(stores.clone())
+            .expect("`stores` is only set once, during construction");
 
-        // Set current passwords
-        self.imp().current_collection.replace(Some(collection));
-
-        self.select_collection_row();
-    }
-
-    fn set_task_list_visible(&self, passwords: &gio::ListStore) {
         self.imp()
-            .passwords_list
-            .set_visible(passwords.n_items() > 0);
-    }
-
-    fn select_collection_row(&self) {
-        if let Some(index) = self.collections().find(&self.current_collection()) {
-            let row = self.imp().collections_list.row_at_index(index as i32);
-            self.imp().collections_list.select_row(row.as_ref());
-        }
-    }
-
-    fn create_password_row(&self, password_object: &PasswordObject) -> ActionRow {
-        let list_box = ListBox::builder()
-            .can_focus(false)
-            .can_target(false)
-            .css_classes(["card"])
-            .build();
-
-        // Create the name of committer
-        let label_committed_by = Label::builder()
-            .label("")
-            .lines(1)
-            .can_focus(false)
-            .can_target(false)
-            .build();
-
-        // Create the commit time section
-        let label_updated = Label::builder()
-            .label("")
-            .lines(1)
-            .can_focus(false)
-            .can_target(false)
-            .build();
-
-        list_box.insert(&label_committed_by, 0);
-        list_box.insert(&label_updated, 0);
-
-        // Create row
-        let row = ActionRow::builder()
-            .can_focus(true)
-            .activatable(true)
-            .build();
-        row.add_suffix(&list_box);
-
-        // Bind properties
-        password_object
-            .bind_property("committed-by", &label_committed_by, "label")
-            .flags(BindingFlags::SYNC_CREATE)
-            .build();
-        password_object
-            .bind_property("updated", &label_updated, "label")
-            .flags(BindingFlags::SYNC_CREATE)
-            .build();
-        password_object
-            .bind_property("name", &row, "title")
-            .flags(BindingFlags::SYNC_CREATE)
-            .build();
-
-        // Return row
-        row
+            .stores_list
+            .bind_model(Some(&stores), move |obj| {
+                let store_object = obj
+                    .downcast_ref()
+                    .expect("The object should be of type `StoreObject`.");
+                Window::create_store_row(store_object).upcast()
+            });
     }
 
     fn setup_callbacks(&self) {
-        self.imp().entry.connect_changed(clone!(
+        self.imp().entry.connect_search_changed(clone!(
             #[weak(rename_to = window)]
             self,
             #[upgrade_or_panic]
@@ -259,9 +157,8 @@ impl Window {
             }
         ));
 
-        // Setup callback when items of collections change
         self.set_stack();
-        self.collections().connect_items_changed(clone!(
+        self.stores().connect_items_changed(clone!(
             #[weak(rename_to = window)]
             self,
             #[upgrade_or_panic]
@@ -270,47 +167,39 @@ impl Window {
             }
         ));
 
-        // Setup callback for activating a row of collections list
-        self.imp().collections_list.connect_row_activated(clone!(
+        self.imp().stores_list.connect_row_activated(clone!(
             #[weak(rename_to = window)]
             self,
             #[upgrade_or_panic]
             move |_, row| {
                 let index = row.index();
-                let selected_collection = window
-                    .collections()
-                    .item(index as u32)
-                    .expect("There needs to be an object at this position.")
-                    .downcast::<CollectionObject>()
-                    .expect("The object needs to be a `CollectionObject`.");
-                window.set_current_collection(selected_collection);
+                if index < 0 {
+                    return;
+                }
+                let Some(selected) = window
+                    .stores()
+                    .item(index.unsigned_abs())
+                    .and_then(|obj| obj.downcast::<StoreObject>().ok())
+                else {
+                    return;
+                };
+                window.switch_to_store(&selected);
                 window.imp().split_view.set_show_content(true);
             }
         ));
 
-        // Setup callback for activating a row in the password list
+        // Activating a row opens the entry for editing. It deliberately does
+        // not copy anything: copying is always an explicit action (AC-01.7).
         self.imp().passwords_list.connect_row_activated(clone!(
             #[weak(rename_to = window)]
             self,
             #[upgrade_or_panic]
-            move |_, row| {
-                let index = row.index();
-
-                let password = window
-                    .current_collection()
-                    .passwords()
-                    .item(index as u32)
-                    .expect("There needs to be an object at this position.")
-                    .downcast::<PasswordObject>()
-                    .expect("The object needs to be a `PasswordObject`.");
-
-                let display = gtk4::gdk::Display::default().unwrap();
-                let clipboard = display.clipboard();
-                clipboard.set_text(&password.property::<String>("secret"));
+            move |list, row| {
+                list.select_row(Some(row));
+                window.open_entry();
             }
         ));
 
-        // Setup callback for collapsing the split view
         self.imp().split_view.connect_collapsed_notify(clone!(
             #[weak(rename_to = window)]
             self,
@@ -319,272 +208,661 @@ impl Window {
                 if split_view.is_collapsed() {
                     window
                         .imp()
-                        .collections_list
-                        .set_selection_mode(SelectionMode::None)
+                        .stores_list
+                        .set_selection_mode(SelectionMode::None);
                 } else {
                     window
                         .imp()
-                        .collections_list
+                        .stores_list
                         .set_selection_mode(SelectionMode::Single);
-                    window.select_collection_row();
+                    window.select_store_row();
                 }
             }
         ));
     }
 
+    /// Registers a `win.` action that takes no parameter.
+    fn add_simple_action<F>(&self, name: &str, callback: F)
+    where
+        F: Fn(&Self) + 'static,
+    {
+        let action = gio::SimpleAction::new(name, None);
+        action.connect_activate(clone!(
+            #[weak(rename_to = window)]
+            self,
+            // Only reachable while the action is registered on a live window.
+            #[upgrade_or_panic]
+            move |_, _| callback(&window)
+        ));
+        self.add_action(&action);
+    }
+
+    fn setup_actions(&self) {
+        self.add_simple_action("copy-password", Self::copy_password);
+        self.add_simple_action("copy-first-line", Self::copy_first_line);
+        self.add_simple_action("copy-mfa", Self::copy_mfa);
+        self.add_simple_action("copy-name", Self::copy_name);
+
+        self.add_simple_action("new-entry", Self::new_entry);
+        self.add_simple_action("open-entry", Self::open_entry);
+        self.add_simple_action("rename-entry", Self::rename_entry);
+        self.add_simple_action("delete-entry", Self::delete_entry);
+        self.add_simple_action("entry-history", Self::entry_history);
+
+        self.add_simple_action("team-members", Self::team_members);
+        self.add_simple_action("git-pull", Self::git_pull);
+        self.add_simple_action("git-push", Self::git_push);
+        self.add_simple_action("refresh", Self::refresh);
+        self.add_simple_action("pgp-download", Self::pgp_download);
+        self.add_simple_action("pgp-import", Self::pgp_import);
+
+        self.add_simple_action("store-new", Self::store_new);
+        self.add_simple_action("store-edit", Self::store_edit);
+        self.add_simple_action("store-delete", Self::store_delete);
+        self.add_simple_action("run-wizard", |window| window.run_wizard(None));
+
+        self.add_simple_action("about", Self::about_dialog);
+    }
+
+    // ------------------------------------------------------------ accessors
+
+    fn stores(&self) -> gio::ListStore {
+        self.imp()
+            .stores
+            .get()
+            .expect("`stores` is set during construction")
+            .clone()
+    }
+
+    /// The store currently shown, if any.
+    #[must_use]
+    pub fn current_store(&self) -> Option<StoreObject> {
+        self.imp().current_store.borrow().clone()
+    }
+
+    /// The stores in the shape `ripasso::pass::save_config` expects.
+    #[must_use]
+    pub fn store_list(&self) -> StoreList {
+        self.imp().store_list.borrow().clone()
+    }
+
+    /// Where `settings.toml` lives.
+    #[must_use]
+    pub fn config_file(&self) -> PathBuf {
+        self.imp().config_file.borrow().clone()
+    }
+
+    /// The resolved environment paths.
+    #[must_use]
+    pub fn paths(&self) -> Paths {
+        self.imp().paths.borrow().clone()
+    }
+
+    // -------------------------------------------------------------- display
+
+    /// Shows a transient confirmation message (REQ-30).
+    pub fn toast(&self, message: &str) {
+        self.imp().toast_overlay.add_toast(Toast::new(message));
+    }
+
+    /// Shows an error to the user.
+    pub fn error(&self, error: &Error) {
+        error_dialog(error, self);
+    }
+
+    /// Runs `operation`, reporting a failure rather than propagating it.
+    fn report<T>(&self, operation: Result<T>) -> Option<T> {
+        match operation {
+            Ok(value) => Some(value),
+            Err(err) => {
+                self.error(&err);
+                None
+            }
+        }
+    }
+
     fn set_stack(&self) {
-        if self.collections().n_items() > 0 {
+        if self.stores().n_items() > 0 {
             self.imp().stack.set_visible_child_name("main");
         } else {
             self.imp().stack.set_visible_child_name("placeholder");
         }
     }
 
-    fn setup_actions(&self) {
-        // Create action to do a git pull for the current repository
-        let action_git_pull = gio::SimpleAction::new("git-pull", None);
-        action_git_pull.connect_activate(clone!(
-            #[weak(rename_to = window)]
-            self,
-            #[upgrade_or_panic]
-            move |_, _| {
-                window.current_collection().git_pull(&window);
-            }
-        ));
-        self.add_action(&action_git_pull);
-
-        // Create action to do a git push for the current repository
-        let action_git_push = gio::SimpleAction::new("git-push", None);
-        action_git_push.connect_activate(clone!(
-            #[weak(rename_to = window)]
-            self,
-            #[upgrade_or_panic]
-            move |_, _| {
-                window.current_collection().git_push(&window);
-            }
-        ));
-        self.add_action(&action_git_push);
-
-        // Create action to download pgp certificates for the current repository
-        let action_pgp_download = gio::SimpleAction::new("pgp-download", None);
-        action_pgp_download.connect_activate(clone!(
-            #[weak(rename_to = window)]
-            self,
-            #[upgrade_or_panic]
-            move |_, _| {
-                window.current_collection().pgp_download(&window);
-            }
-        ));
-        self.add_action(&action_pgp_download);
-
-        // Create action to download pgp certificates for the current repository
-        let action_about = gio::SimpleAction::new("about", None);
-        action_about.connect_activate(clone!(
-            #[weak(rename_to = window)]
-            self,
-            #[upgrade_or_panic]
-            move |_, _| {
-                window.about_dialog();
-            }
-        ));
-        self.add_action(&action_about);
-
-        // Create action to create new collection and add to action group "win"
-        let action_new_list = gio::SimpleAction::new("new-collection", None);
-        action_new_list.connect_activate(clone!(
-            #[weak(rename_to = window)]
-            self,
-            #[upgrade_or_panic]
-            move |_, _| {
-                window.new_collection();
-            }
-        ));
-        self.add_action(&action_new_list);
-    }
-
-    fn about_dialog(&self) {
-        let about_dialog = AboutDialog::builder()
-            .authors(["Alexander Kjäll"])
-            .license("GPL-3")
-            .comments("A password manager that implements the pass store disk format")
-            .logo(
-                &gtk4::Image::from_file("/usr/share/ripasso-gtk/logo.svg")
-                    .paintable()
-                    .expect("logo must be paintable"),
-            )
+    fn create_store_row(store_object: &StoreObject) -> ListBoxRow {
+        let label = Label::builder()
+            .ellipsize(pango::EllipsizeMode::End)
+            .xalign(0.0)
             .build();
 
-        about_dialog.present();
+        store_object
+            .bind_property("title", &label, "label")
+            .flags(BindingFlags::SYNC_CREATE)
+            .build();
+
+        ListBoxRow::builder().child(&label).build()
     }
 
-    fn new_collection(&self) {
-        // Create new dialog
-        let dialog = AlertDialog::builder().heading("New Collection").build();
-        dialog.add_response("cancel", "Cancel");
-        dialog.add_response("create", "Create");
-        dialog.set_response_appearance("create", ResponseAppearance::Suggested);
-        dialog.set_default_response(Some("create"));
-        dialog.set_close_response("cancel");
-
-        // Make the "create" response insensitive initially
-        dialog.set_response_enabled("create", false);
-
-        // Create entry and add it to the dialog
-        let entry = Entry::builder()
-            .margin_top(12)
-            .margin_bottom(12)
-            .margin_start(12)
-            .margin_end(12)
-            .placeholder_text("Name")
-            .activates_default(true)
+    fn create_password_row(&self, password_object: &PasswordObject) -> ActionRow {
+        let row = ActionRow::builder()
+            .can_focus(true)
+            .activatable(true)
             .build();
-        dialog.set_extra_child(Some(&entry));
 
-        // Set entry's css class to "error", when there is no text in it
-        entry.connect_changed(clone!(
+        // The signature state of the last commit that touched this entry
+        // (REQ-13), with the state spelled out for accessibility.
+        let signature = Label::builder().can_focus(false).build();
+        password_object
+            .bind_property("signature-icon", &signature, "label")
+            .flags(BindingFlags::SYNC_CREATE)
+            .build();
+        password_object
+            .bind_property("signature-label", &signature, "tooltip-text")
+            .flags(BindingFlags::SYNC_CREATE)
+            .build();
+        signature.update_property(&[gtk4::accessible::Property::Label(
+            &password_object.property::<String>("signature-label"),
+        )]);
+        row.add_prefix(&signature);
+
+        let committed_by = Label::builder()
+            .lines(1)
+            .can_focus(false)
+            .can_target(false)
+            .css_classes(["dim-label"])
+            .build();
+        let updated = Label::builder()
+            .lines(1)
+            .can_focus(false)
+            .can_target(false)
+            .css_classes(["dim-label"])
+            .build();
+
+        let details = gtk4::Box::builder()
+            .orientation(gtk4::Orientation::Horizontal)
+            .spacing(12)
+            .can_focus(false)
+            .can_target(false)
+            .build();
+        details.append(&committed_by);
+        details.append(&updated);
+        row.add_suffix(&details);
+
+        let menu_button = MenuButton::builder()
+            .icon_name("view-more-symbolic")
+            .valign(gtk4::Align::Center)
+            .tooltip_text(tr("Password Menu"))
+            .menu_model(&Window::password_menu())
+            .css_classes(["flat"])
+            .build();
+
+        // The per-entry actions work on the selected row, so opening the menu
+        // selects the row it belongs to.
+        menu_button.connect_active_notify(clone!(
+            #[weak(rename_to = window)]
+            self,
             #[weak]
-            dialog,
+            row,
             #[upgrade_or_panic]
-            move |entry| {
-                let empty = entry.text().is_empty();
-
-                dialog.set_response_enabled("create", !empty);
-
-                if empty {
-                    entry.add_css_class("error");
-                } else {
-                    entry.remove_css_class("error");
+            move |button| {
+                if button.is_active() {
+                    window.imp().passwords_list.select_row(Some(&row));
                 }
             }
         ));
+        row.add_suffix(&menu_button);
 
-        // Connect response to dialog
-        dialog.connect_response(
-            None,
+        password_object
+            .bind_property("committed-by", &committed_by, "label")
+            .flags(BindingFlags::SYNC_CREATE)
+            .build();
+        password_object
+            .bind_property("updated", &updated, "label")
+            .flags(BindingFlags::SYNC_CREATE)
+            .build();
+        password_object
+            .bind_property("name", &row, "title")
+            .flags(BindingFlags::SYNC_CREATE)
+            .build();
+
+        row
+    }
+
+    // --------------------------------------------------------------- filter
+
+    fn filter(&self) -> CustomFilter {
+        CustomFilter::new(clone!(
+            #[weak(rename_to = window)]
+            self,
+            #[upgrade_or_panic]
+            move |obj| {
+                let query = window.imp().entry.text();
+
+                let password_object = obj
+                    .downcast_ref::<PasswordObject>()
+                    .expect("The object needs to be of type `PasswordObject`.");
+
+                // The library owns the definition of "matches", so the GTK and
+                // cursive frontends can never disagree about it (AC-29.2).
+                search_matches(&password_object.name(), &query)
+            }
+        ))
+    }
+
+    fn set_filter(&self) {
+        if let Some(model) = self.imp().current_filter_model.borrow().clone() {
+            model.set_filter(Some(&self.filter()));
+        }
+    }
+
+    fn update_list_visibility(&self) {
+        let count = self
+            .imp()
+            .current_filter_model
+            .borrow()
+            .as_ref()
+            .map_or(0, gio::prelude::ListModelExt::n_items);
+
+        self.imp().passwords_list.set_visible(count > 0);
+        self.imp().empty_page.set_visible(count == 0);
+    }
+
+    // --------------------------------------------------------------- stores
+
+    fn switch_to_store(&self, store: &StoreObject) {
+        // Re-read the store from disk: another frontend, or a pull against a
+        // different store, may have changed it since it was last shown
+        // (AC-22.1).
+        if let Err(err) = store.reload() {
+            self.error(&err);
+        }
+
+        let passwords = store.passwords();
+        let filter_model = FilterListModel::new(Some(passwords.clone()), Some(self.filter()));
+
+        self.imp().passwords_list.bind_model(
+            Some(&filter_model),
             clone!(
                 #[weak(rename_to = window)]
                 self,
-                #[weak]
-                entry,
                 #[upgrade_or_panic]
-                move |_, response| {
-                    // Return if the user chose a response different from `create`
-                    if response != "create" {
-                        return;
-                    }
-
-                    // Create a new list store
-                    let passwords = gio::ListStore::new::<PasswordObject>();
-
-                    // Create a new collection object from the title the user provided
-                    let title = entry.text().to_string();
-                    let collection = CollectionObject::new(
-                        &title,
-                        passwords,
-                        Arc::new(Mutex::new(
-                            PasswordStore::new(
-                                "default",
-                                None,
-                                None,
-                                None,
-                                None,
-                                CryptoImpl::GpgMe,
-                                None,
-                            )
-                            .expect("Created store"),
-                        )),
-                        &window.imp().user_config_dir.borrow(),
-                    );
-
-                    // Add new collection object and set current passwords
-                    window.collections().append(&collection);
-                    window.set_current_collection(collection);
-
-                    // Show the passwords of the newly created collection
-                    window.imp().split_view.set_show_content(true);
+                move |obj| {
+                    let password_object = obj
+                        .downcast_ref()
+                        .expect("The object should be of type `PasswordObject`.");
+                    window.create_password_row(password_object).upcast()
                 }
             ),
         );
-        dialog.present(Some(self));
+
+        if let Some(handler_id) = self.imp().passwords_changed_handler_id.take()
+            && let Some(previous) = self.imp().current_filter_model.borrow().as_ref()
+        {
+            previous.disconnect(handler_id);
+        }
+
+        self.imp()
+            .current_filter_model
+            .replace(Some(filter_model.clone()));
+
+        let handler_id = filter_model.connect_items_changed(clone!(
+            #[weak(rename_to = window)]
+            self,
+            #[upgrade_or_panic]
+            move |_, _, _, _| {
+                window.update_list_visibility();
+            }
+        ));
+        self.imp()
+            .passwords_changed_handler_id
+            .replace(Some(handler_id));
+
+        self.imp().current_store.replace(Some(store.clone()));
+
+        // A fresh store starts with an empty query, matching the cursive
+        // frontend's behaviour when switching stores (AC-22.2).
+        self.imp().entry.set_text("");
+
+        self.update_list_visibility();
+        self.select_store_row();
+        self.run_startup_checks(store);
+    }
+
+    fn select_store_row(&self) {
+        if let Some(store) = self.current_store()
+            && let Some(index) = self.stores().find(&store)
+        {
+            let row = self.imp().stores_list.row_at_index(
+                i32::try_from(index).expect("a store list longer than i32::MAX is impossible"),
+            );
+            self.imp().stores_list.select_row(row.as_ref());
+        }
+    }
+
+    /// Re-reads `settings.toml` and rebuilds the store list.
+    pub fn load_config(&self) {
+        let paths = Paths::from_env();
+        self.imp().paths.replace(paths.clone());
+
+        let (config, config_file) = match paths.read_config() {
+            Ok(value) => value,
+            Err(err) => {
+                // A missing or unreadable config file is not fatal: offer to
+                // create a store instead of aborting (REQ-26).
+                self.error(&err);
+                self.set_stack();
+                return;
+            }
+        };
+        self.imp().config_file.replace(config_file.clone());
+
+        let incomplete = validate_stores_config(&config, paths.home.as_deref());
+        let (stores, failures) = get_stores(&config, paths.home.as_deref());
+
+        for (name, err) in &failures {
+            self.error(&Error::from(format!("{name}: {err}")));
+        }
+
+        let store_list = to_store_list(stores);
+        self.imp().store_list.replace(store_list.clone());
+
+        // A single store and no config file yet: write one, so the next start
+        // is a configured one (AC-27.4).
+        if !config_file.exists()
+            && let Ok(list) = store_list.lock()
+            && list.len() == 1
+        {
+            drop(list);
+            if let Some(parent) = config_file.parent()
+                && let Err(err) = std::fs::create_dir_all(parent)
+            {
+                self.error(&Error::Io(err));
+            }
+            if let Err(err) = ripasso::pass::save_config(&store_list, &config_file) {
+                self.error(&err);
+            }
+        }
+
+        self.rebuild_store_objects();
+
+        if self.stores().n_items() == 0 && !incomplete.is_empty() {
+            let already_shown = *self.imp().wizard_shown.borrow();
+            if !already_shown {
+                self.imp().wizard_shown.replace(true);
+                self.run_wizard(incomplete.first().cloned());
+            }
+        }
+    }
+
+    fn rebuild_store_objects(&self) {
+        let data_home = self
+            .paths()
+            .data_home
+            .unwrap_or_else(|| PathBuf::from(".local"));
+
+        let store_list = self.store_list();
+        let Ok(list) = store_list.lock() else {
+            self.error(&Error::from("problem locking the store list"));
+            return;
+        };
+
+        let mut objects: Vec<StoreObject> = vec![];
+        for store in list.iter() {
+            match StoreObject::from_store(store.clone(), &data_home) {
+                Ok(object) => objects.push(object),
+                Err(err) => self.error(&err),
+            }
+        }
+        drop(list);
+
+        let previous = self.current_store().map(|s| s.name());
+
+        self.stores().remove_all();
+        self.stores().extend_from_slice(&objects);
+
+        // Keep showing the same store across a config reload when it is still
+        // there, otherwise fall back to "default" and then to the first one.
+        let selected = previous
+            .and_then(|name| objects.iter().find(|s| s.name() == name).cloned())
+            .or_else(|| objects.iter().find(|s| s.name() == "default").cloned())
+            .or_else(|| objects.first().cloned());
+
+        if let Some(store) = selected {
+            self.switch_to_store(&store);
+        } else {
+            self.imp().current_store.replace(None);
+        }
+
+        self.set_stack();
+    }
+
+    /// Reloads the current store's password list from disk.
+    pub fn refresh_current_store(&self) {
+        if let Some(store) = self.current_store() {
+            if let Err(err) = store.reload() {
+                self.error(&err);
+            }
+            self.set_filter();
+            self.update_list_visibility();
+        }
+    }
+
+    /// Writes the current store list to `settings.toml`.
+    ///
+    /// # Errors
+    /// Returns an `Err` if the file can't be written.
+    pub fn save_config(&self) -> Result<()> {
+        let config_file = self.config_file();
+        if let Some(parent) = config_file.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        ripasso::pass::save_config(&self.store_list(), &config_file)
+    }
+
+    /// Warns about a git setup that will cause trouble later (REQ-27).
+    ///
+    /// Unlike the cursive frontend, which exits, these are warnings: a GUI that
+    /// refuses to open while printing to a terminal helps nobody.
+    fn run_startup_checks(&self, store: &StoreObject) {
+        let store = store.store();
+        let Ok(store) = store.lock() else {
+            return;
+        };
+
+        let mut warnings: Vec<&str> = vec![];
+
+        if !store.has_configured_username() {
+            warnings.push(tr(
+                "You haven't configured you name and email in git, doing so will make cooperation with your team easier, you can do it like this:\ngit config --global user.name \"John Doe\"\ngit config --global user.email \"email@example.com\"\n\nAlso consider configuring git to sign your commits with GPG:\ngit config --global user.signingkey 3AA5C34371567BD2\ngit config --global commit.gpgsign true"
+            ));
+        }
+
+        if store
+            .passwords
+            .iter()
+            .any(|password| password.is_in_git == RepositoryStatus::NotInRepo)
+        {
+            warnings.push(tr(
+                "The password store is backed by a git repository, but there is passwords there that's not in git. Please add them, otherwise they might get lost."
+            ));
+        }
+
+        drop(store);
+
+        if !warnings.is_empty() {
+            info_dialog(tr("Check Your Git Setup"), &warnings.join("\n\n"), self);
+        }
+    }
+
+    // -------------------------------------------------------------- entries
+
+    /// The entry the user has selected, if any.
+    #[must_use]
+    pub fn selected_entry(&self) -> Option<PasswordObject> {
+        let row = self.imp().passwords_list.selected_row()?;
+        let index = row.index();
+        if index < 0 {
+            return None;
+        }
+
+        self.imp()
+            .current_filter_model
+            .borrow()
+            .as_ref()?
+            .item(index.unsigned_abs())?
+            .downcast::<PasswordObject>()
+            .ok()
+    }
+
+    fn with_selected_entry<F>(&self, callback: F)
+    where
+        F: FnOnce(&Self, &PasswordObject),
+    {
+        if let Some(entry) = self.selected_entry() {
+            callback(self, &entry);
+        }
+    }
+
+    fn with_current_store<F>(&self, callback: F)
+    where
+        F: FnOnce(&Self, &StoreObject),
+    {
+        if let Some(store) = self.current_store() {
+            callback(self, &store);
+        } else {
+            self.error(&Error::from(tr("No password store is selected")));
+        }
+    }
+
+    fn copy_password(&self) {
+        self.with_selected_entry(|window, entry| {
+            let Some(secret) = window.report(entry.secret()) else {
+                return;
+            };
+            clipboard::copy_with_clear(&secret);
+            window.toast(tr("Copied password to copy buffer for 40 seconds"));
+        });
+    }
+
+    fn copy_first_line(&self) {
+        self.with_selected_entry(|window, entry| {
+            let Some(password) = window.report(entry.password()) else {
+                return;
+            };
+            clipboard::copy_with_clear(&password);
+            window.toast(tr(
+                "Copied first line of password to copy buffer for 40 seconds",
+            ));
+        });
+    }
+
+    fn copy_mfa(&self) {
+        self.with_selected_entry(|window, entry| {
+            let Some(code) = window.report(entry.mfa()) else {
+                return;
+            };
+            // Matching the cursive frontend, an MFA code is not cleared: it
+            // expires on its own within 30 seconds.
+            clipboard::copy(&code);
+            window.toast(tr("Copied MFA code to copy buffer"));
+        });
+    }
+
+    fn copy_name(&self) {
+        self.with_selected_entry(|window, entry| {
+            clipboard::copy(&entry.file_name());
+            window.toast(tr("Copied file name to copy buffer"));
+        });
+    }
+
+    fn new_entry(&self) {
+        self.with_current_store(dialogs::entry::new_entry);
+    }
+
+    fn open_entry(&self) {
+        self.with_selected_entry(dialogs::entry::edit_entry);
+    }
+
+    fn rename_entry(&self) {
+        self.with_selected_entry(dialogs::entry::rename_entry);
+    }
+
+    fn delete_entry(&self) {
+        self.with_selected_entry(dialogs::entry::delete_entry);
+    }
+
+    fn entry_history(&self) {
+        self.with_selected_entry(dialogs::history::show_history);
+    }
+
+    // ------------------------------------------------------ store operations
+
+    fn team_members(&self) {
+        self.with_current_store(dialogs::recipients::show);
+    }
+
+    fn git_pull(&self) {
+        self.with_current_store(|window, store| {
+            let result = store.git_pull();
+
+            // The list is reloaded either way: a failed pull may still have
+            // changed the working tree (AC-18.3).
+            window.refresh_current_store();
+
+            match result {
+                Ok(()) => window.toast(tr("Pulled from remote git repository")),
+                Err(err) => window.error(&err),
+            }
+        });
+    }
+
+    fn git_push(&self) {
+        self.with_current_store(|window, store| match store.git_push() {
+            Ok(()) => window.toast(tr("Pushed to remote git repository")),
+            Err(err) => window.error(&err),
+        });
+    }
+
+    fn refresh(&self) {
+        self.refresh_current_store();
+        self.toast(tr("Reloaded the password list"));
+    }
+
+    fn pgp_download(&self) {
+        self.with_current_store(dialogs::pgp::download);
+    }
+
+    fn pgp_import(&self) {
+        self.with_current_store(dialogs::pgp::import);
+    }
+
+    fn store_new(&self) {
+        dialogs::store_config::new_store(self);
+    }
+
+    fn store_edit(&self) {
+        self.with_current_store(dialogs::store_config::edit_store);
+    }
+
+    fn store_delete(&self) {
+        self.with_current_store(dialogs::store_config::delete_store);
+    }
+
+    fn run_wizard(&self, path: Option<PathBuf>) {
+        dialogs::wizard::run(self, path);
+    }
+
+    fn about_dialog(&self) {
+        dialogs::about::show(self);
     }
 }
 
-fn get_stores(
-    config: &config::Config,
-    home: &Option<PathBuf>,
-) -> Result<Vec<PasswordStore>, ripasso::pass::Error> {
-    let mut final_stores: Vec<PasswordStore> = vec![];
-    let stores_res = config.get("stores");
-    if let Ok(stores) = stores_res {
-        let stores: HashMap<String, config::Value> = stores;
-
-        for store_name in stores.keys() {
-            let store: HashMap<String, config::Value> =
-                stores.get(store_name).unwrap().clone().into_table()?;
-
-            let password_store_dir_opt = store.get("path");
-            let valid_signing_keys_opt = store.get("valid_signing_keys");
-
-            if let Some(store_dir) = password_store_dir_opt {
-                let password_store_dir = Some(PathBuf::from(store_dir.clone().into_string()?));
-
-                let valid_signing_keys = match valid_signing_keys_opt {
-                    Some(k) => match k.clone().into_string() {
-                        Err(_) => None,
-                        Ok(key) => {
-                            if key == "-1" {
-                                None
-                            } else {
-                                Some(key)
-                            }
-                        }
-                    },
-                    None => None,
-                };
-                let style_path_opt = match store.get("style_path") {
-                    Some(path) => match path.clone().into_string() {
-                        Ok(p) => Some(PathBuf::from(p)),
-                        Err(_err) => None,
-                    },
-                    None => None,
-                };
-
-                let pgp_impl = match store.get("pgp") {
-                    Some(pgp_str) => CryptoImpl::try_from(pgp_str.clone().into_string()?.as_str()),
-                    None => Ok(CryptoImpl::GpgMe),
-                }?;
-
-                let own_fingerprint = store.get("own_fingerprint");
-                let own_fingerprint = own_fingerprint
-                    .map(|k| k.clone().into_string().map(|fp| fp.as_str().try_into()))
-                    .transpose()?
-                    .transpose()?;
-
-                final_stores.push(PasswordStore::new(
-                    store_name,
-                    password_store_dir.as_deref(),
-                    valid_signing_keys.as_deref(),
-                    home.as_deref(),
-                    style_path_opt.as_deref(),
-                    pgp_impl,
-                    own_fingerprint.as_ref(),
-                )?);
-            }
-        }
-    } else if final_stores.is_empty() && home.is_some() {
-        let default_path = home.clone().unwrap().join(".password_store");
-        if default_path.exists() {
-            final_stores.push(PasswordStore::new(
-                "default",
-                Some(&default_path),
-                None,
-                home.as_deref(),
-                None,
-                CryptoImpl::GpgMe,
-                None,
-            )?);
-        }
+/// The directory a recipient list belongs to, resolved against the store root.
+#[must_use]
+pub fn absolute_dir(root: &Path, relative: &Path) -> PathBuf {
+    if relative == Path::new("./") {
+        root.to_path_buf()
+    } else {
+        root.join(relative)
     }
-
-    Ok(final_stores)
 }

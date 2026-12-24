@@ -2,36 +2,54 @@ use std::{cell::RefCell, path::PathBuf};
 
 use glib::{Propagation, subclass::InitializingObject};
 use gtk4::{
-    CompositeTemplate, Entry, FilterListModel, ListBox, Stack, gio, glib, glib::SignalHandlerId,
+    CompositeTemplate, FilterListModel, ListBox, MenuButton, SearchEntry, Stack, gio, glib,
+    glib::SignalHandlerId,
 };
-use libadwaita::{NavigationSplitView, subclass::prelude::*};
+use libadwaita::{NavigationSplitView, StatusPage, ToastOverlay, subclass::prelude::*};
 use once_cell::sync::OnceCell;
 
-use crate::collection_object::CollectionObject;
+use crate::{paths::Paths, store_object::StoreObject, stores::StoreList};
 
-// Object holding the state
+/// Object holding the state of the main window.
 #[derive(CompositeTemplate, Default)]
 #[template(resource = "/com/github/cortex/ripasso-gtk/window.ui")]
 pub struct Window {
     #[template_child]
-    pub entry: TemplateChild<Entry>,
+    pub entry: TemplateChild<SearchEntry>,
     #[template_child]
     pub passwords_list: TemplateChild<ListBox>,
-    // 👇 all members below are new
     #[template_child]
-    pub collections_list: TemplateChild<ListBox>,
+    pub stores_list: TemplateChild<ListBox>,
     #[template_child]
     pub split_view: TemplateChild<NavigationSplitView>,
     #[template_child]
     pub stack: TemplateChild<Stack>,
-    pub collections: OnceCell<gio::ListStore>,
-    pub current_collection: RefCell<Option<CollectionObject>>,
+    #[template_child]
+    pub toast_overlay: TemplateChild<ToastOverlay>,
+    #[template_child]
+    pub empty_page: TemplateChild<StatusPage>,
+    #[template_child]
+    pub main_menu_button: TemplateChild<MenuButton>,
+    #[template_child]
+    pub store_menu_button: TemplateChild<MenuButton>,
+    #[template_child]
+    pub placeholder_menu_button: TemplateChild<MenuButton>,
+
+    /// The `StoreObject`s shown in the sidebar.
+    pub stores: OnceCell<gio::ListStore>,
+    pub current_store: RefCell<Option<StoreObject>>,
     pub current_filter_model: RefCell<Option<FilterListModel>>,
     pub passwords_changed_handler_id: RefCell<Option<SignalHandlerId>>,
-    pub user_config_dir: RefCell<PathBuf>,
+
+    /// The same stores in the shape `ripasso::pass::save_config` wants.
+    pub store_list: RefCell<StoreList>,
+    pub config_file: RefCell<PathBuf>,
+    pub paths: RefCell<Paths>,
+    /// Set once the first-run wizard has been offered, so it is not shown
+    /// again and again during one session.
+    pub wizard_shown: RefCell<bool>,
 }
 
-// The central trait for subclassing a GObject
 #[glib::object_subclass]
 impl ObjectSubclass for Window {
     // `NAME` needs to match `class` attribute of template
@@ -48,50 +66,23 @@ impl ObjectSubclass for Window {
     }
 }
 
-// Trait shared by all GObjects
 impl ObjectImpl for Window {
     fn constructed(&self) {
-        // Call "constructed" on parent
         self.parent_constructed();
 
-        let home_dir = match std::env::var("HOME") {
-            Err(_) => None,
-            Ok(home_path) => Some(PathBuf::from(home_path)),
-        };
-
-        let user_config_dir = match std::env::var("XDG_CONFIG_HOME") {
-            Err(_) => match &home_dir {
-                None => None,
-                Some(home_path) => {
-                    let home_path = home_path.join(".config");
-                    Some(home_path)
-                }
-            },
-            Ok(config_home_path) => Some(PathBuf::from(config_home_path)),
-        };
-
-        // Setup
         let obj = self.obj();
-        obj.setup_collections();
-        obj.restore_data(home_dir.as_deref(), user_config_dir.as_deref());
-        obj.setup_callbacks();
-        obj.setup_actions();
+        obj.setup();
     }
 }
 
-// Trait shared by all widgets
 impl WidgetImpl for Window {}
 
-// Trait shared by all windows
 impl WindowImpl for Window {
     fn close_request(&self) -> Propagation {
-        // Pass close request on to the parent
         self.parent_close_request()
     }
 }
 
-// Trait shared by all application windows
 impl ApplicationWindowImpl for Window {}
 
-// Trait shared by all adwaita application windows
 impl AdwApplicationWindowImpl for Window {}

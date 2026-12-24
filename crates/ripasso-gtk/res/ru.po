@@ -1,0 +1,738 @@
+# Russian translations for ripasso-gtk package.
+# Copyright (C) 2026 THE ripasso-gtk'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the ripasso-gtk package.
+# Automatically generated, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ripasso-gtk\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-09-19 11:50+0200\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:124
+msgid "40 character fingerprint"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/wizard.rs:89
+msgid "A GPG key ID is required"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/about.rs:21
+msgid "A password manager that implements the pass store disk format"
+msgstr ""
+
+#: crates/ripasso-gtk/src/main.rs:60
+msgid ""
+"A password manager that uses the file format of the standard unix password "
+"manager 'pass', implemented in Rust. Ripasso reads $HOME/.password-store/ by "
+"default, override this by setting the PASSWORD_STORE_DIR environmental "
+"variable."
+msgstr ""
+"Менеджер паролей, который использует формат файла стандартного менеджера "
+"паролей unix «pass», реализованный в Rust. Ripasso по умолчанию читает "
+"$HOME/.password-store/.  Переопределите это, установив переменную окружения "
+"PASSWORD_STORE_DIR."
+
+#: crates/ripasso-gtk/src/window/mod.rs:90
+msgid "About Ripasso"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:204
+msgid "Add"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:87
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:204
+msgid "Add Team Member"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:190
+msgid "Add new password"
+msgstr "Добавить новый пароль"
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:268
+msgid "Added team member to password store"
+msgstr "Добавить члена команды в хранилище паролей"
+
+#: crates/ripasso-gtk/src/dialogs/wizard.rs:115
+msgid "Also create a git repository for the encrypted files?"
+msgstr "Также создать git-репозиторий для зашифрованных файлов?"
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:459
+msgid "Are you sure you want to delete the password?"
+msgstr "Вы уверены, что хотите удалить пароль?"
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:171
+msgid "Are you sure you want to remove this person?"
+msgstr "Вы уверены, что хотите удалить этого человека?"
+
+#: crates/ripasso-gtk/src/password_object/imp.rs:51
+msgid "Bad signature"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:182
+msgid "Browse…"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:261
+msgid ""
+"Can't import team member due to that the GPG trust relationship level isn't "
+"Ultimate"
+msgstr ""
+"Невозможно импортировать члена команды из-за того, что уровень доверительных "
+"отношений GPG не является Ultimate"
+
+#: crates/ripasso-gtk/src/dialogs/mod.rs:54 crates/ripasso-gtk/src/utils.rs:83
+#: crates/ripasso-gtk/src/utils.rs:109
+msgid "Cancel"
+msgstr "Отмена"
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:129
+msgid "Category 0 (ASCII 33–126)"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:130
+msgid "Category 1 (ASCII 33–255)"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:134
+msgid "Character category"
+msgstr ""
+
+#: crates/ripasso-gtk/src/window/mod.rs:686
+msgid "Check Your Git Setup"
+msgstr ""
+
+#: crates/ripasso-gtk/src/window/mod.rs:760
+msgid "Copied MFA code to copy buffer"
+msgstr "Скопированный код MFA успешно копирован в буфер"
+
+#: crates/ripasso-gtk/src/window/mod.rs:767
+msgid "Copied file name to copy buffer"
+msgstr "Скопированное имя файла успешно копирован в буфер"
+
+#: crates/ripasso-gtk/src/window/mod.rs:747
+#, fuzzy
+msgid "Copied first line of password to copy buffer for 40 seconds"
+msgstr "Скопирован пароль в буфер на 40 секунд"
+
+#: crates/ripasso-gtk/src/window/mod.rs:736
+msgid "Copied password to copy buffer for 40 seconds"
+msgstr "Скопирован пароль в буфер на 40 секунд"
+
+#: crates/ripasso-gtk/src/window/mod.rs:112
+msgid "Copy File Name"
+msgstr ""
+
+#: crates/ripasso-gtk/src/window/mod.rs:110
+msgid "Copy First Line"
+msgstr ""
+
+#: crates/ripasso-gtk/src/window/mod.rs:111
+msgid "Copy MFA Code"
+msgstr ""
+
+#: crates/ripasso-gtk/src/window/mod.rs:109
+msgid "Copy Password"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/wizard.rs:40
+#: crates/ripasso-gtk/src/dialogs/wizard.rs:54
+#: crates/ripasso-gtk/src/dialogs/wizard.rs:118
+msgid "Create"
+msgstr "Создать"
+
+#: crates/ripasso-gtk/src/dialogs/wizard.rs:54
+msgid "Create Password Store"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:306
+msgid "Created new password"
+msgstr "Создать новый пароль"
+
+#: crates/ripasso-gtk/src/dialogs/wizard.rs:178
+msgid "Created the password store"
+msgstr ""
+
+#: crates/ripasso-gtk/src/window/mod.rs:122
+#: crates/ripasso-gtk/src/dialogs/entry.rs:460
+msgid "Delete"
+msgstr ""
+
+#: crates/ripasso-gtk/src/window/mod.rs:100
+msgid "Delete Store"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:458
+msgid "Delete password?"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:187
+msgid "Deleted team member from password store"
+msgstr "Удалить члена команды из хранилища паролей"
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:217
+#: crates/ripasso-gtk/src/dialogs/wizard.rs:74
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:107
+msgid "Directory"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/pgp.rs:20
+msgid "Download"
+msgstr "Скачать"
+
+#: crates/ripasso-gtk/src/window/mod.rs:79
+msgid "Download PGP Certificates"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/pgp.rs:19
+msgid ""
+"Download pgp data from keys.openpgp.org and import them into your key ring?"
+msgstr ""
+"Скачать данные pgp с keys.openpgp.org и импортировать их в Вашу связку "
+"ключей?"
+
+#: crates/ripasso-gtk/src/window/mod.rs:116
+msgid "Edit"
+msgstr ""
+
+#: crates/ripasso-gtk/src/window/mod.rs:99
+msgid "Edit Store"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:346
+msgid "Edit store config"
+msgstr "Изменить конфигурацию хранилища"
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:115
+msgid "Enforce signing of .gpg-id file"
+msgstr ""
+
+#: crates/ripasso-gtk/src/utils.rs:49
+msgid "Error"
+msgstr "Ошибка"
+
+#: crates/ripasso-gtk/src/window/mod.rs:118
+#: crates/ripasso-gtk/src/dialogs/history.rs:25
+msgid "File History"
+msgstr "История файла"
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:21
+msgid "Full"
+msgstr "Полное доверие"
+
+#: crates/ripasso-gtk/src/dialogs/pgp.rs:18
+msgid "GPG Download"
+msgstr "Загрузить GPG"
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:207
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:210
+#: crates/ripasso-gtk/src/dialogs/wizard.rs:66
+msgid "GPG Key ID"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:103
+msgid "Generate Passphrase"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:89
+#, fuzzy
+msgid "Generate Password"
+msgstr "Создать новый пароль"
+
+#: crates/ripasso-gtk/src/dialogs/wizard.rs:114
+msgid "Git Init"
+msgstr "Git-инициализация"
+
+#: crates/ripasso-gtk/src/window/mod.rs:72
+msgid "Git Pull"
+msgstr ""
+
+#: crates/ripasso-gtk/src/window/mod.rs:73
+msgid "Git Push"
+msgstr ""
+
+#: crates/ripasso-gtk/src/password_object/imp.rs:47
+msgid "Good signature"
+msgstr ""
+
+#: crates/ripasso-gtk/src/password_object/imp.rs:49
+msgid "Good signature, with warnings"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/pgp.rs:39
+msgid "Import"
+msgstr "Импортировать"
+
+#: crates/ripasso-gtk/src/window/mod.rs:83
+msgid "Import PGP Certificate from Text"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/pgp.rs:29
+#: crates/ripasso-gtk/src/dialogs/pgp.rs:71
+msgid "Import Results"
+msgstr "Импортировать рузальтаты"
+
+#: crates/ripasso-gtk/src/dialogs/wizard.rs:36
+msgid "Init"
+msgstr "Инициализация"
+
+#: crates/ripasso-gtk/src/dialogs/wizard.rs:169
+msgid "Initialized password repo with Ripasso"
+msgstr "Инициализированно хранилище паролей с помощью Ripasso"
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:67
+msgid ""
+"It seems like you are trying to save a TOTP code to the password store. This "
+"will reduce your 2FA solution to just 1FA, do you want to proceed?"
+msgstr ""
+"Похоже, вы пытаетесь сохранить код TOTP в хранилище паролей. Это уменьшит "
+"ваше решение 2FA до 1FA. Хотите продолжить?"
+
+#: crates/ripasso-gtk/src/window/mod.rs:89
+msgid "Keyboard Shortcuts"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:138
+msgid "Length"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/pgp.rs:39
+msgid "Manual GPG Import"
+msgstr "Ручной импорт GPG"
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:22
+msgid "Marginal"
+msgstr "Частичное доверие"
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:104
+msgid "Name"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:23
+msgid "Never"
+msgstr "Никогда"
+
+#: crates/ripasso-gtk/src/window/mod.rs:67
+msgid "New Password"
+msgstr ""
+
+#: crates/ripasso-gtk/src/window/mod.rs:98
+msgid "New Store"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:420
+msgid "New file name"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:299
+msgid "New store config"
+msgstr "Новая конфигурация хранилища"
+
+#: crates/ripasso-gtk/src/dialogs/wizard.rs:117
+msgid "No"
+msgstr "Нет"
+
+#: crates/ripasso-gtk/src/window/mod.rs:726
+msgid "No password store is selected"
+msgstr ""
+
+#: crates/ripasso-gtk/src/password_object/imp.rs:46
+msgid "No signature information"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:123
+msgid "Not Usable"
+msgstr "Не может быть использован"
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:235
+msgid "Note"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:53
+#: crates/ripasso-gtk/src/dialogs/history.rs:25
+#: crates/ripasso-gtk/src/dialogs/entry.rs:126
+#: crates/ripasso-gtk/src/utils.rs:52 crates/ripasso-gtk/src/utils.rs:62
+msgid "Ok"
+msgstr "Окей"
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:413
+msgid "Old file name"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:127
+msgid "Own key fingerprint"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:121
+msgid "PGP Implementation"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:201
+msgid "Password"
+msgstr ""
+
+#: crates/ripasso-gtk/src/window/mod.rs:387
+msgid "Password Menu"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:126
+#: crates/ripasso-gtk/src/dialogs/entry.rs:209
+#, fuzzy
+msgid "Password Options"
+msgstr "Пароль: "
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:470
+msgid "Password deleted"
+msgstr "Пароль удален"
+
+#: crates/ripasso-gtk/src/dialogs/pgp.rs:42
+msgid "Paste one or more PGP certificates below."
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:197
+msgid "Path"
+msgstr ""
+
+#: crates/ripasso-gtk/src/window/mod.rs:806
+msgid "Pulled from remote git repository"
+msgstr "Вытащено из удаленного репозитория git"
+
+#: crates/ripasso-gtk/src/window/mod.rs:814
+msgid "Pushed to remote git repository"
+msgstr "Перенесено в удаленный репозиторий git"
+
+#: crates/ripasso-gtk/src/window/mod.rs:68
+msgid "Reload Password List"
+msgstr ""
+
+#: crates/ripasso-gtk/src/window/mod.rs:821
+msgid "Reloaded the password list"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:172
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:421
+msgid "Remove"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:150
+msgid "Remove Team Member"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:417
+msgid "Remove store from the config?"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:170
+msgid "Remove team member?"
+msgstr ""
+
+#: crates/ripasso-gtk/src/window/mod.rs:117
+#: crates/ripasso-gtk/src/dialogs/entry.rs:405
+msgid "Rename"
+msgstr "Переименовать"
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:405
+msgid "Rename File"
+msgstr "Переименовать файл"
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:443
+msgid "Renamed password entry"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:148
+msgid "Reveal password"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/wizard.rs:58
+msgid ""
+"Ripasso uses GPG in order to encrypt the stored passwords.\n"
+"Please enter your GPG key ID"
+msgstr ""
+"Ripasso использует GPG для шифрования сохраненных паролей.\n"
+"Пожалуйста, введите идентификатор ключа GPG"
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:69
+#: crates/ripasso-gtk/src/dialogs/entry.rs:190
+#: crates/ripasso-gtk/src/dialogs/entry.rs:325
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:299
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:346
+msgid "Save"
+msgstr "Сохранить"
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:65
+msgid "Save a TOTP code?"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:199
+msgid "Select the store directory"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:80
+msgid "Sequoia needs your own key fingerprint in order to talk to gpg-agent"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:150
+msgid "Store Members"
+msgstr ""
+
+#: crates/ripasso-gtk/src/window/mod.rs:77
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:53
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:81
+msgid "Team Members"
+msgstr "Члены команды"
+
+#: crates/ripasso-gtk/src/utils.rs:39
+msgid "Team member with key id {} isn't in your GPG keyring, fetch it first"
+msgstr ""
+"Член команды с идентификатором ключа {} не входит в вашу связку ключей GPG, "
+"сначала получите его"
+
+#: crates/ripasso-gtk/src/window/mod.rs:679
+msgid ""
+"The password store is backed by a git repository, but there is passwords "
+"there that's not in git. Please add them, otherwise they might get lost."
+msgstr ""
+"Хранилище паролей поддерживается репозиторием git, но там есть пароли, "
+"которых нет в git. Пожалуйста, добавьте их, иначе они могут потеряться."
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:419
+msgid ""
+"The store is removed from Ripasso's configuration. The password files on "
+"disk are left untouched."
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:267
+msgid "The store needs a directory"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:262
+msgid "The store needs a name"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:392
+msgid "The store to edit is no longer there"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/history.rs:37
+msgid "This entry has no commits yet."
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:143
+msgid "This key isn't in your GPG keyring"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:20
+msgid "Ultimate"
+msgstr "Максимальное доверие"
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:24
+msgid "Undefined"
+msgstr "Не определено"
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:25
+msgid "Unknown"
+msgstr "Неизвестно"
+
+#: crates/ripasso-gtk/src/main.rs:78
+msgid "Unknown argument, usage: ripasso-gtk [-h|--help]"
+msgstr ""
+
+#: crates/ripasso-gtk/src/password_object/imp.rs:52
+msgid "Unknown signature status"
+msgstr ""
+
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:336
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:403
+#: crates/ripasso-gtk/src/dialogs/store_config.rs:445
+msgid "Updated config file"
+msgstr "Обновлен файл конфигурации"
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:386
+msgid "Updated password entry"
+msgstr "Обновленный ввод пароля"
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:125
+msgid "Usable"
+msgstr "Годный"
+
+#: crates/ripasso-gtk/src/dialogs/wizard.rs:38
+msgid ""
+"Welcome to Ripasso, it seems like you don't have a password store directory "
+"yet would you like to create it?\n"
+"It's created in $HOME/.password-store or where the PASSWORD_STORE_DIR "
+"environmental variable points."
+msgstr ""
+"Добро пожаловать в Ripasso! Похоже, у вас еще нет каталога для хранения "
+"паролей. Хотели бы вы его создать?\n"
+"Он создается в $HOME/.password-store или там, куда указывает "
+"PASSWORD_STORE_DIR."
+
+#: crates/ripasso-gtk/src/window/mod.rs:669
+msgid ""
+"You haven't configured you name and email in git, doing so will make "
+"cooperation with your team easier, you can do it like this:\n"
+"git config --global user.name \"John Doe\"\n"
+"git config --global user.email \"email@example.com\"\n"
+"\n"
+"Also consider configuring git to sign your commits with GPG:\n"
+"git config --global user.signingkey 3AA5C34371567BD2\n"
+"git config --global commit.gpgsign true"
+msgstr ""
+"Вы не настроили свое имя и адрес электронной почты в git, это облегчит "
+"сотрудничество с вашей командой, вы можете сделать это следующим образом:\n"
+"git config —global user.name «Джон Доу»\n"
+"git config —global user.email “email@example.com”\n"
+"\n"
+"Также рассмотрите возможность настройки git для подписи ваших коммитов с "
+"помощью GPG:\n"
+"git config —global user.signingkey 3AA5C34371567BD2\n"
+"git config —global commit.gpgsign true"
+
+#: crates/ripasso-gtk/src/dialogs/entry.rs:194
+msgid "directory/name"
+msgstr ""
+
+#: crates/ripasso-gtk/src/password_object/imp.rs:88
+#: crates/ripasso-gtk/src/password_object/imp.rs:92
+msgid "n/a"
+msgstr "н/д"
+
+#: crates/ripasso-gtk/src/dialogs/recipients.rs:49
+msgid "no subdirectories found"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/window.ui:63
+msgid "Add an Existing Store"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:26
+msgid "Copy MFA code"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:32
+msgid "Copy file name"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:20
+msgid "Copy first line"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:14
+msgid "Copy password"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:11
+msgid "Copying"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/window.ui:52
+msgid "Create a Password Store"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/window.ui:178
+msgid "Create a password to start using this store."
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:61
+msgid "Delete password"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:102
+msgid "Download PGP certificates"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:49
+msgid "Edit password"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:116
+msgid "General"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:84
+msgid "Git pull"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:90
+msgid "Git push"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/window.ui:29
+#: crates/ripasso-gtk/src/resources/window.ui:141
+msgid "Main Menu"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:43
+msgid "New password"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:108
+msgid "New store"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/window.ui:43
+msgid "No Password Stores"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/window.ui:177
+msgid "No Passwords"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:40
+#: crates/ripasso-gtk/src/resources/window.ui:126
+msgid "Passwords"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:125
+msgid "Quit"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:96
+msgid "Reload password list"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:55
+msgid "Rename password"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/window.ui:161
+msgid "Search passwords"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/window.ui:44
+msgid "Set up a password store to start using Ripasso."
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:67
+msgid "Show file history"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:119
+msgid "Show shortcuts"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:75
+msgid "Store"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/window.ui:103
+msgid "Store Menu"
+msgstr ""
+
+#: crates/ripasso-gtk/src/resources/window.ui:88
+msgid "Stores"
+msgstr "Хранилище"
+
+#: crates/ripasso-gtk/src/resources/shortcuts.ui:78
+msgid "Team members"
+msgstr ""

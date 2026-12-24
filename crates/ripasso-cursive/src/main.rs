@@ -18,6 +18,7 @@ use std::{
     collections::HashMap,
     path::{Path, PathBuf},
     process,
+    str::FromStr,
     sync::{Arc, LazyLock, Mutex, MutexGuard},
     thread, time,
 };
@@ -1519,13 +1520,17 @@ fn get_stores(config: &config::Config, home: Option<&Path>) -> Result<Vec<Passwo
                 };
 
                 let pgp_impl = match store.get("pgp") {
-                    Some(pgp_str) => CryptoImpl::try_from(pgp_str.clone().into_string()?.as_str()),
+                    Some(pgp_str) => CryptoImpl::from_str(&pgp_str.clone().into_string()?),
                     None => Ok(CryptoImpl::GpgMe),
                 }?;
 
                 let own_fingerprint = store.get("own_fingerprint");
                 let own_fingerprint = own_fingerprint
-                    .map(|k| k.clone().into_string().map(|key| key.as_str().try_into())?)
+                    .map(|k| {
+                        k.clone()
+                            .into_string()
+                            .map(|key| Fingerprint::from_str(&key))?
+                    })
                     .transpose()?;
 
                 final_stores.push(PasswordStore::new(
@@ -1645,7 +1650,7 @@ fn save_edit_config(
         false => CryptoImpl::GpgMe,
     };
 
-    let own_fingerprint: Fingerprint = own_fingerprint.as_str().try_into()?;
+    let own_fingerprint: Fingerprint = Fingerprint::from_str(own_fingerprint)?;
 
     let new_store = PasswordStore::new(
         e_n,

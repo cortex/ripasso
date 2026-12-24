@@ -1,8 +1,14 @@
 [package]
 name = "ripasso-gtk"
-authors = ["Joakim Lundborg <joakim.lundborg@gmail.com>", "Alexander Kjäll <alexander.kjall@gmail.com>"]
+description = "A password manager that uses the file format of the standard unix password manager 'pass', this is the GTK frontend application"
+keywords = ["password-manager", "pass"]
+categories = ["gui"]
+repository.workspace = true
 version.workspace = true
+authors = ["Joakim Lundborg <joakim.lundborg@gmail.com>", "Alexander Kjäll <alexander.kjall@gmail.com>"]
+license.workspace = true
 edition.workspace = true
+build = "build.rs"
 
 [dependencies]
 ripasso = { workspace = true }
@@ -13,6 +19,15 @@ once_cell.workspace = true
 hex.workspace = true
 config.workspace = true
 chrono = { workspace = true, default-features = false, features = ["clock"] }
+zeroize = { workspace = true, features = ["zeroize_derive", "alloc"] }
+locale_config.workspace = true
+unic-langid.workspace = true
+gettext.workspace = true
 
 [build-dependencies]
 glib-build-tools.workspace = true
+glob.workspace = true
+man.workspace = true
+
+[lints]
+workspace = true

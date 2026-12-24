@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::Arc};
+use std::{collections::HashMap, str::FromStr, sync::Arc};
 
 use hex::FromHex;
 use sequoia_openpgp::{Cert, cert::CertBuilder, parse::Parse, serialize::Serialize};
@@ -11,16 +11,16 @@ use crate::{
 
 #[test]
 pub fn crypto_impl_from() {
-    assert_eq!(CryptoImpl::GpgMe, CryptoImpl::try_from("gpg").unwrap());
+    assert_eq!(CryptoImpl::GpgMe, CryptoImpl::from_str("gpg").unwrap());
     assert_eq!(
         CryptoImpl::Sequoia,
-        CryptoImpl::try_from("sequoia").unwrap()
+        CryptoImpl::from_str("sequoia").unwrap()
     );
 }
 
 #[test]
 pub fn crypto_impl_from_error() {
-    assert!(CryptoImpl::try_from("random").is_err());
+    assert!(CryptoImpl::from_str("random").is_err());
 }
 
 #[test]
