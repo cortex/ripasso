@@ -7,5 +7,6 @@
 *.kdev4
 .devenv/
 
-#Generated binary translation files
-*.mo
+# .mo files that translation editors write next to the .po files, the
+# checked in ones are generated to the root of the crates
+crates/*/res/*.mo

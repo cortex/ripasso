@@ -8,7 +8,6 @@ version.workspace = true
 authors.workspace = true
 license.workspace = true
 edition.workspace = true
-build = "build.rs"
 
 [dependencies]
 cursive = { workspace = true, default-features = false, features = ["toml", "crossterm-backend"]}
@@ -25,10 +24,6 @@ config = { workspace = true, default-features = false, features = ["toml"] }
 [dev-dependencies]
 tempfile.workspace = true
 chrono = { workspace = true, default-features = false, features = ["clock"] }
-
-[build-dependencies]
-glob.workspace = true
-man.workspace = true
 
 [lints]
 workspace = true

@@ -8,7 +8,6 @@ version.workspace = true
 authors = ["Joakim Lundborg <joakim.lundborg@gmail.com>", "Alexander Kjäll <alexander.kjall@gmail.com>"]
 license.workspace = true
 edition.workspace = true
-build = "build.rs"
 
 [dependencies]
 ripasso = { workspace = true }

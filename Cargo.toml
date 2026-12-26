@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/ripasso", "crates/ripasso-cursive", "crates/ripasso-gtk"]
+members = ["crates/ripasso", "crates/ripasso-artifacts", "crates/ripasso-cursive", "crates/ripasso-gtk"]
 resolver = "2"
 
 [workspace.package]

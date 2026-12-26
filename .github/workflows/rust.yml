@@ -79,6 +79,27 @@ jobs:
         run: sudo apt update -y && sudo apt install libssl-dev libclang-dev libadwaita-1-dev libgpgme11-dev libgpg-error-dev libgtk-4-dev libxcb-shape0-dev libxcb-xfixes0-dev capnproto -y
       - run: cargo clippy --tests
 
+  generated-artifacts:
+    name: Generated artifacts are up to date
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+          cache: false
+      - name: Dependencies
+        run: sudo apt update -y && sudo apt install gettext libglib2.0-dev-bin libxml2-utils -y
+      - run: cargo run --locked -p ripasso-artifacts
+      - name: Verify that the checked in artifacts match the generated ones
+        run: |
+          git add --intent-to-add .
+          git diff --stat --exit-code
+
   audit:
     name: Audit
     runs-on: ubuntu-latest
