@@ -11,13 +11,8 @@ poedit crates/ripasso-cursive/res/fr.po
 [poedit](https://poedit.net/) is a stand-alone program to edit translation files. There is other
 alternatives, but poedit is quite easy to use.
 
-The two frontends have separate catalogues: `crates/ripasso-cursive/res/` for the
-terminal application and `crates/ripasso-gtk/res/` for the GTK one. Many strings
-are shared word for word, and `generate_pot.sh` copies a translation from the
-cursive catalogue into the GTK one whenever the source strings match, so
-translating the cursive catalogue first saves work.
-
-After that you just need to submit a [pull request on github](https://docs.github.com/en/free-pro-team@latest/github/collaborating-with-issues-and-pull-requests/creating-a-pull-request)
+After that, regenerate the binary `.mo` catalogues with `cargo run -p ripasso-artifacts`
+(the CI checks that they are up to date) and submit a [pull request on github](https://docs.github.com/en/free-pro-team@latest/github/collaborating-with-issues-and-pull-requests/creating-a-pull-request)
 with your changes in them.
 
 ## Adding a new translation
@@ -31,6 +26,7 @@ If you want to translate ripasso to your language here is how:
    `poedit crates/ripasso-gtk/res/fr.po`
 
 After that you just need to submit a [pull request on github](https://docs.github.com/en/free-pro-team@latest/github/collaborating-with-issues-and-pull-requests/creating-a-pull-request)
-with your changes. Poedit will generate a `.mo` file in addition to the
-`.po` file, that is only a binary representation of the information in the `.po` file
-and should not be included in the pull request.
+with your changes. Poedit will generate a `.mo` file next to the `.po` file in the
+`res` directory, that one should not be included in the pull request. The `.mo` files
+that ripasso uses are the ones in the root of each crate, regenerate them with
+`cargo run -p ripasso-artifacts` and include them in the pull request.

@@ -24,8 +24,6 @@ mod stores;
 mod utils;
 mod window;
 
-use std::process;
-
 use gtk4::{gio, glib, prelude::*};
 use window::Window;
 
@@ -34,11 +32,10 @@ use crate::i18n::tr;
 static APP_ID: &str = "com.github.cortex.ripasso-gtk";
 
 fn main() -> glib::ExitCode {
-    check_args();
-
-    // ripasso-gtk.gresource is produced in the build.rs file
-    gio::resources_register_include!("ripasso-gtk.gresource")
-        .expect("Failed to register resources.");
+    // ripasso-gtk.gresource is checked in, and produced by the ripasso-artifacts crate
+    let resources = glib::Bytes::from_static(include_bytes!("../ripasso-gtk.gresource"));
+    let resources = gio::Resource::from_data(&resources).expect("Failed to load resources.");
+    gio::resources_register(&resources);
 
     let app = libadwaita::Application::builder()
         .application_id(APP_ID)
@@ -51,32 +48,6 @@ fn main() -> glib::ExitCode {
     // the program name to look at.
     let argv: Vec<String> = std::env::args().take(1).collect();
     app.run_with_args(&argv)
-}
-
-fn help() {
-    println!(
-        "{}",
-        tr(
-            "A password manager that uses the file format of the standard unix password manager 'pass', implemented in Rust. Ripasso reads $HOME/.password-store/ by default, override this by setting the PASSWORD_STORE_DIR environmental variable."
-        )
-    );
-}
-
-/// Handles `-h` / `--help` before a window is ever created (REQ-36).
-fn check_args() {
-    let args: Vec<String> = std::env::args().collect();
-
-    match args.len() {
-        1 => (),
-        2 if (args[1] == "-h" || args[1] == "--help") => {
-            help();
-            process::exit(0);
-        }
-        _ => {
-            eprintln!("{}", tr("Unknown argument, usage: ripasso-gtk [-h|--help]"));
-            process::exit(1);
-        }
-    }
 }
 
 /// The keyboard shortcuts (REQ-31).

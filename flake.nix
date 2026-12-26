@@ -39,7 +39,7 @@
               pkgs.pkg-config          # locate the C libraries below
               pkgs.cmake               # libgit2-sys vendored build
               pkgs.capnproto           # `capnp` for sequoia-ipc build.rs
-              pkgs.gettext             # `msgfmt` for cursive translation files
+              pkgs.gettext             # `msgfmt` for the ripasso-artifacts crate
               pkgs.llvmPackages.libclang # bindgen (gpgme-sys / nettle-sys)
 
               # C libraries every crate links against

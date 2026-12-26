@@ -1444,7 +1444,7 @@ fn get_translation_catalog() -> gettext::Catalog {
         translation_locations.insert(0, path);
     }
     if cfg!(debug_assertions) {
-        translation_locations.insert(0, "./cursive/res");
+        translation_locations.insert(0, "./crates/ripasso-cursive");
     }
 
     for preferred in locale.tags_for("messages") {

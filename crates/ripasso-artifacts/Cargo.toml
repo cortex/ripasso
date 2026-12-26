@@ -1,0 +1,15 @@
+[package]
+name = "ripasso-artifacts"
+description = "Generates the checked in build artifacts of the ripasso frontends: manual pages, translation catalogues and the GTK resource bundle"
+repository.workspace = true
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+man.workspace = true
+
+[lints]
+workspace = true
