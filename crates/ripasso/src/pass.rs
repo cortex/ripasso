@@ -1179,7 +1179,7 @@ impl PasswordEntry {
         let ps = git2::Pathspec::new(vec![&p])?;
 
         let mut diffopts = git2::DiffOptions::new();
-        diffopts.pathspec(p);
+        let diffopts = diffopts.pathspec(p)?;
 
         let walk_res: Vec<GitLogLine> = revwalk
             .filter_map(|id| {
@@ -1194,7 +1194,7 @@ impl PasswordEntry {
                             }
                         } else {
                             let m = commit.parents().all(|parent| {
-                                match_with_parent(&repo, &commit, &parent, &mut diffopts)
+                                match_with_parent(&repo, &commit, &parent, diffopts)
                                     .unwrap_or(false)
                             });
                             if !m {
