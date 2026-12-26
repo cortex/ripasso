@@ -3322,13 +3322,19 @@ version = "0.8.0"
 dependencies = [
  "chrono",
  "config",
+ "gettext",
  "glib",
  "glib-build-tools",
+ "glob",
  "gtk4",
  "hex",
  "libadwaita",
+ "locale_config",
+ "man",
  "once_cell",
  "ripasso",
+ "unic-langid",
+ "zeroize",
 ]
 
 [[package]]

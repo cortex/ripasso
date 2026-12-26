@@ -289,9 +289,7 @@ pub fn push(store: &PasswordStore) -> Result<()> {
     };
     match res {
         Ok(()) if ref_status.is_none() => Ok(()),
-        Ok(()) => Err(Error::from(
-            format!("failed to push a ref: {ref_status:?}",),
-        )),
+        Ok(()) => Err(Error::from(format!("failed to push a ref: {ref_status:?}"))),
         Err(e) => Err(Error::from(format!("failure to push: {e}"))),
     }
 }

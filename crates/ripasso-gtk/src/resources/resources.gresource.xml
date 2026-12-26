@@ -3,5 +3,6 @@
   <gresource prefix="/com/github/cortex/ripasso-gtk/">
     <file compressed="true" preprocess="xml-stripblanks" alias="gtk/help-overlay.ui">shortcuts.ui</file>
     <file compressed="true" preprocess="xml-stripblanks">window.ui</file>
+    <file compressed="true" alias="icons/scalable/apps/com.github.cortex.ripasso-gtk.svg">logo.svg</file>
   </gresource>
 </gresources>

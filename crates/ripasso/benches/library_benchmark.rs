@@ -1,4 +1,7 @@
-use std::{fs::File, path::PathBuf};
+use std::{
+    fs::File,
+    path::{Path, PathBuf},
+};
 
 use criterion::{Criterion, criterion_group, criterion_main};
 use flate2::read::GzDecoder;
@@ -27,10 +30,10 @@ fn cleanup(mut base_path: PathBuf, path_name: &str) -> Result<(), std::io::Error
     Ok(())
 }
 
-fn pop_list(password_dir: PathBuf) -> pass::Result<()> {
+fn pop_list(password_dir: &Path) -> pass::Result<()> {
     let store = pass::PasswordStore::new(
         "",
-        Some(&password_dir),
+        Some(password_dir),
         None,
         None,
         None,
@@ -57,7 +60,7 @@ fn criterion_benchmark_load_4_passwords(c: &mut Criterion) {
     .unwrap();
 
     c.bench_function("populate_password_list 4 passwords", |b| {
-        b.iter(|| pop_list(password_dir.clone()))
+        b.iter(|| pop_list(&password_dir));
     });
 
     cleanup(base_path, "populate_password_list_large_repo").unwrap();

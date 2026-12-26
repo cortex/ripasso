@@ -4,6 +4,7 @@ use std::{
     fs,
     io::prelude::*,
     path::{Path, PathBuf},
+    str::FromStr,
 };
 
 use crate::{
@@ -66,7 +67,7 @@ pub fn parse_signing_keys(
                 )));
             }
 
-            signing_keys.push(trimmed.as_str().try_into()?);
+            signing_keys.push(Fingerprint::from_str(&trimmed)?);
         }
         Ok(signing_keys)
     } else {

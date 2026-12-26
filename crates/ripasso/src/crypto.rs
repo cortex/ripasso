@@ -45,10 +45,10 @@ pub enum CryptoImpl {
     Sequoia,
 }
 
-impl TryFrom<&str> for CryptoImpl {
-    type Error = Error;
+impl core::str::FromStr for CryptoImpl {
+    type Err = Error;
 
-    fn try_from(value: &str) -> Result<Self> {
+    fn from_str(value: &str) -> Result<Self> {
         match value {
             "gpg" => Ok(Self::GpgMe),
             "sequoia" => Ok(Self::Sequoia),
@@ -153,10 +153,10 @@ impl TryFrom<&[u8]> for Fingerprint {
 }
 
 /// Intended for usage with string containing a v4 or v6 fingerprint in hex.
-impl TryFrom<&str> for Fingerprint {
-    type Error = Error;
+impl core::str::FromStr for Fingerprint {
+    type Err = Error;
 
-    fn try_from(key: &str) -> std::result::Result<Self, Self::Error> {
+    fn from_str(key: &str) -> Result<Self> {
         if key.len() == 40 {
             Ok(Fingerprint::from(<[u8; 20]>::from_hex(key)?))
         } else if key.len() == 42 {
