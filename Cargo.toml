@@ -23,7 +23,7 @@ criterion = "0.8"
 cursive = { version = "0.21", default-features = false }
 flate2 = "1"
 gettext = "0.4"
-git2 = "0.22"
+git2 = { version = "0.22", features = ["https", "ssh" ] }
 glib = "0.22"
 glob = "0.3"
 gpgme = "0.11"
