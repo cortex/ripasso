@@ -56,7 +56,7 @@ sidebar's menu.
 | Variable | Meaning |
 |---|---|
 | `PASSWORD_STORE_DIR` | Overrides the default store directory, `$HOME/.password-store` |
-| `PASSWORD_STORE_SIGNING_KEY` | Fingerprints, comma separated, that may sign the `.gpg-id` file |
+| `PASSWORD_STORE_SIGNING_KEY` | Fingerprints, comma separated, that may sign the `.gpg-id` file. Overrides `valid_signing_keys` of the `default` store, an empty value turns the verification off |
 | `XDG_CONFIG_HOME` | Where `ripasso/settings.toml` lives, defaults to `$HOME/.config` |
 | `XDG_DATA_HOME` | Where PGP certificates are imported, defaults to `$HOME/.local` |
 

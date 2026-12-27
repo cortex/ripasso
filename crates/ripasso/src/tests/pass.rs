@@ -786,7 +786,7 @@ fn read_config_default_path_in_env_var() -> Result<()> {
     let path = work["path"].clone().into_string()?;
     let keys = work["valid_signing_keys"].clone().into_string()?;
     assert_eq!("/tmp/t2/", path);
-    assert_eq!("-1", keys);
+    assert_eq!("7E068070D5EF794B00C8A9D91D108E6C07CBC406", keys);
 
     assert!(!stores.contains_key("work"));
     Ok(())
@@ -823,7 +823,7 @@ fn read_config_default_path_in_env_var_with_pgp_setting() -> Result<()> {
     let path = work["path"].clone().into_string()?;
     let keys = work["valid_signing_keys"].clone().into_string()?;
     assert_eq!("/tmp/t2/", path);
-    assert_eq!("-1", keys);
+    assert_eq!("7E068070D5EF794B00C8A9D91D108E6C07CBC406", keys);
     assert_eq!("gpg", work["pgp_implementation"].clone().into_string()?);
     assert_eq!(
         "7E068070D5EF794B00C8A9D91D108E6C07CBC406",
@@ -831,6 +831,194 @@ fn read_config_default_path_in_env_var_with_pgp_setting() -> Result<()> {
     );
 
     assert!(!stores.contains_key("work"));
+    Ok(())
+}
+
+fn store_configs_from_toml(toml: &str) -> Vec<(String, Result<StoreConfig>)> {
+    let config = ConfigBuilder::<config::builder::DefaultState>::default()
+        .add_source(config::File::from_str(toml, config::FileFormat::Toml))
+        .build()
+        .unwrap();
+
+    store_configs(&config).unwrap()
+}
+
+#[test]
+fn store_configs_reads_all_settings() {
+    let stores = store_configs_from_toml(
+        "[stores.work]\npath = \"/tmp/work\"\nvalid_signing_keys = \"7E068070D5EF794B00C8A9D91D108E6C07CBC406\"\nstyle_path = \"/tmp/style.toml\"\npgp = \"sequoia\"\nown_fingerprint = \"7E068070D5EF794B00C8A9D91D108E6C07CBC406\"\n[stores.default]\npath = \"/tmp/default\"\nvalid_signing_keys = \"-1\"\n",
+    );
+
+    assert_eq!(2, stores.len());
+
+    assert_eq!("default", stores[0].0);
+    let default = stores[0].1.as_ref().unwrap();
+    assert_eq!(Some(PathBuf::from("/tmp/default")), default.path);
+    assert_eq!(None, default.signing_keys());
+    assert_eq!(None, default.style_path);
+    assert_eq!(CryptoImpl::GpgMe, default.crypto_impl());
+    assert_eq!(None, default.own_fingerprint);
+
+    assert_eq!("work", stores[1].0);
+    let work = stores[1].1.as_ref().unwrap();
+    assert_eq!(Some(PathBuf::from("/tmp/work")), work.path);
+    assert_eq!(
+        Some("7E068070D5EF794B00C8A9D91D108E6C07CBC406"),
+        work.signing_keys()
+    );
+    assert_eq!(Some(PathBuf::from("/tmp/style.toml")), work.style_path);
+    assert_eq!(CryptoImpl::Sequoia, work.crypto_impl());
+    assert_eq!(
+        Some("7E068070D5EF794B00C8A9D91D108E6C07CBC406"),
+        work.own_fingerprint.as_deref()
+    );
+}
+
+#[test]
+fn store_configs_reads_legacy_pgp_implementation() {
+    let stores = store_configs_from_toml(
+        "[stores.default]\npath = \"/tmp/default\"\npgp_implementation = \"sequoia\"\n",
+    );
+
+    assert_eq!(
+        CryptoImpl::Sequoia,
+        stores[0].1.as_ref().unwrap().crypto_impl()
+    );
+}
+
+#[test]
+fn store_configs_pgp_wins_over_legacy_pgp_implementation() {
+    let stores = store_configs_from_toml(
+        "[stores.default]\npath = \"/tmp/default\"\npgp = \"gpg\"\npgp_implementation = \"sequoia\"\n",
+    );
+
+    assert_eq!(
+        CryptoImpl::GpgMe,
+        stores[0].1.as_ref().unwrap().crypto_impl()
+    );
+}
+
+#[test]
+fn store_configs_unknown_pgp_value_only_fails_that_store() {
+    let stores = store_configs_from_toml(
+        "[stores.broken]\npath = \"/tmp/broken\"\npgp = \"rot13\"\n[stores.default]\npath = \"/tmp/default\"\n",
+    );
+
+    assert!(stores[0].1.is_err());
+    assert!(stores[1].1.is_ok());
+}
+
+#[test]
+fn store_configs_no_stores() {
+    let config = ConfigBuilder::<config::builder::DefaultState>::default()
+        .build()
+        .unwrap();
+
+    assert!(store_configs(&config).is_none());
+}
+
+#[test]
+fn save_config_round_trip() {
+    let style_file = tempfile::NamedTempFile::new().unwrap();
+    let passdir = tempdir().unwrap();
+    let home = tempdir().unwrap();
+    let config_dir = tempdir().unwrap();
+    let config_file = config_dir.path().join("settings.toml");
+
+    let store = PasswordStore::new(
+        "default",
+        Some(passdir.path()),
+        None,
+        Some(home.path()),
+        Some(style_file.path()),
+        CryptoImpl::Sequoia,
+        Some(&Fingerprint::V4(
+            <[u8; 20]>::from_hex("7E068070D5EF794B00C8A9D91D108E6C07CBC406").unwrap(),
+        )),
+    )
+    .unwrap();
+    let expected = StoreConfig::from(&store);
+
+    save_config(
+        &Arc::new(Mutex::new(vec![Arc::new(Mutex::new(store))])),
+        &config_file,
+    )
+    .unwrap();
+
+    let stores = store_configs_from_toml(&fs::read_to_string(&config_file).unwrap());
+
+    assert_eq!(1, stores.len());
+    assert_eq!("default", stores[0].0);
+    let read = stores[0].1.as_ref().unwrap();
+    assert_eq!(&expected, read);
+    assert_eq!(CryptoImpl::Sequoia, read.crypto_impl());
+
+    let reopened = read.open("default", Some(home.path())).unwrap().unwrap();
+    assert_eq!(CryptoImpl::Sequoia, reopened.crypto.implementation());
+}
+
+fn config_file_with_signing_keys(home: &Path) -> Result<()> {
+    create_dir_all(home.join(".password-store"))?;
+    create_dir_all(home.join(".config").join("ripasso"))?;
+    let mut file = File::create(home.join(".config").join("ripasso").join("settings.toml"))?;
+    writeln!(
+        &file,
+        "[stores.default]\npath = \"{}\"\nvalid_signing_keys = \"7E068070D5EF794B00C8A9D91D108E6C07CBC406\"",
+        home.join(".password-store").to_str().unwrap()
+    )?;
+    file.flush()?;
+    Ok(())
+}
+
+#[test]
+fn read_config_dir_env_var_keeps_signing_keys_from_file() -> Result<()> {
+    let dir = tempdir()?;
+    config_file_with_signing_keys(dir.path())?;
+
+    let (settings, _) = read_config(Some("/tmp/t2"), None, Some(dir.path()), None)?;
+
+    let stores = store_configs(&settings).unwrap();
+    let default = stores[0].1.as_ref().unwrap();
+    assert_eq!(Some(PathBuf::from("/tmp/t2/")), default.path);
+    assert_eq!(
+        Some("7E068070D5EF794B00C8A9D91D108E6C07CBC406"),
+        default.signing_keys()
+    );
+    Ok(())
+}
+
+#[test]
+fn read_config_empty_signing_key_env_var_turns_off_verification() -> Result<()> {
+    let dir = tempdir()?;
+    config_file_with_signing_keys(dir.path())?;
+
+    let (settings, _) = read_config(Some("/tmp/t2"), Some(""), Some(dir.path()), None)?;
+
+    let stores = store_configs(&settings).unwrap();
+    let default = stores[0].1.as_ref().unwrap();
+    assert_eq!(Some(PathBuf::from("/tmp/t2/")), default.path);
+    assert_eq!(None, default.signing_keys());
+    Ok(())
+}
+
+#[test]
+fn read_config_signing_key_env_var_overrides_file() -> Result<()> {
+    let dir = tempdir()?;
+    config_file_with_signing_keys(dir.path())?;
+
+    let (settings, _) = read_config(
+        None,
+        Some("E6A7D758338EC2EF2A8A9F4EE7E3DB4B3217482F"),
+        Some(dir.path()),
+        None,
+    )?;
+
+    let stores = store_configs(&settings).unwrap();
+    let default = stores[0].1.as_ref().unwrap();
+    assert_eq!(
+        Some("E6A7D758338EC2EF2A8A9F4EE7E3DB4B3217482F"),
+        default.signing_keys()
+    );
     Ok(())
 }
 
@@ -869,7 +1057,8 @@ fn save_config_one_store() {
         "style_path = \"{}\"\n",
         style_file.path().display()
     )));
-    assert!(config.contains("pgp_implementation = \"sequoia\"\n"));
+    assert!(config.contains("pgp = \"sequoia\"\n"));
+    assert!(!config.contains("pgp_implementation"));
     assert!(config.contains("own_fingerprint = \"0000000000000000000000000000000000000000\"\n"));
 }
 
@@ -897,7 +1086,7 @@ fn save_config_one_store_with_pgp_impl() {
     let data = fs::read_to_string(dir.path().join("file.toml")).unwrap();
 
     assert!(data.contains("[stores.default]"));
-    assert!(data.contains("pgp_implementation = \"gpg\""));
+    assert!(data.contains("pgp = \"gpg\""));
     assert!(data.contains(&format!(
         "path = \"{}\"\n",
         dir.path().canonicalize().unwrap().display()
@@ -930,7 +1119,7 @@ fn save_config_one_store_with_fingerprint() {
     let data = fs::read_to_string(dir.path().join("file.toml")).unwrap();
 
     assert!(data.contains("[stores.default]"));
-    assert!(data.contains("pgp_implementation = \"sequoia\""));
+    assert!(data.contains("pgp = \"sequoia\""));
     assert!(data.contains("own_fingerprint = \"7E068070D5EF794B00C8A9D91D108E6C07CBC406\""));
     assert!(data.contains(&format!(
         "path = \"{}\"\n",

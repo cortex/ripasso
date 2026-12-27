@@ -53,6 +53,8 @@ If you specify the PASSWORD_STORE_SIGNING_KEY environmental variable, then
 ripasso will verify that the .gpg\-id file is correctly signed. Valid values are one or more 40 character pgp fingerprints,
 separated by commas.
 
+The environmental variables take precedence over the path and valid_signing_keys settings of the store named default in the config file. A variable that isn't set leaves the setting in the config file in place, set PASSWORD_STORE_SIGNING_KEY to an empty value to turn off the verification.
+
 PGP certificates are imported into $XDG_DATA_HOME, which defaults to $HOME/.local
 
 

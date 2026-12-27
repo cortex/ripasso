@@ -1484,64 +1484,10 @@ fn get_translation_catalog() -> gettext::Catalog {
 
 fn get_stores(config: &config::Config, home: Option<&Path>) -> Result<Vec<PasswordStore>> {
     let mut final_stores: Vec<PasswordStore> = vec![];
-    let stores_res = config.get("stores");
-    if let Ok(stores) = stores_res {
-        let stores: HashMap<String, config::Value> = stores;
-
-        for store_name in stores.keys() {
-            let store: HashMap<String, config::Value> =
-                stores.get(store_name).unwrap().clone().into_table()?;
-
-            let password_store_dir_opt = store.get("path");
-            let valid_signing_keys_opt = store.get("valid_signing_keys");
-
-            if let Some(store_dir) = password_store_dir_opt {
-                let password_store_dir = Some(PathBuf::from(store_dir.clone().into_string()?));
-
-                let valid_signing_keys = match valid_signing_keys_opt {
-                    Some(k) => match k.clone().into_string() {
-                        Err(_) => None,
-                        Ok(key) => {
-                            if key == "-1" {
-                                None
-                            } else {
-                                Some(key)
-                            }
-                        }
-                    },
-                    None => None,
-                };
-                let style_path_opt = match store.get("style_path") {
-                    Some(path) => match path.clone().into_string() {
-                        Ok(p) => Some(PathBuf::from(p)),
-                        Err(_err) => None,
-                    },
-                    None => None,
-                };
-
-                let pgp_impl = match store.get("pgp") {
-                    Some(pgp_str) => CryptoImpl::from_str(&pgp_str.clone().into_string()?),
-                    None => Ok(CryptoImpl::GpgMe),
-                }?;
-
-                let own_fingerprint = store.get("own_fingerprint");
-                let own_fingerprint = own_fingerprint
-                    .map(|k| {
-                        k.clone()
-                            .into_string()
-                            .map(|key| Fingerprint::from_str(&key))?
-                    })
-                    .transpose()?;
-
-                final_stores.push(PasswordStore::new(
-                    store_name,
-                    password_store_dir.as_deref(),
-                    valid_signing_keys.as_deref(),
-                    home,
-                    style_path_opt.as_deref(),
-                    pgp_impl,
-                    own_fingerprint.as_ref(),
-                )?);
+    if let Some(store_configs) = pass::store_configs(config) {
+        for (store_name, store_config) in store_configs {
+            if let Some(store) = store_config?.open(&store_name, home)? {
+                final_stores.push(store);
             }
         }
     } else if final_stores.is_empty()

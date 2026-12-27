@@ -15,7 +15,7 @@
 */
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     fs,
     fs::{File, create_dir_all},
     io::prelude::*,
@@ -1381,10 +1381,15 @@ fn var_settings(store_dir: Option<&str>, signing_keys: Option<&str>) -> Result<C
             default_store.insert("path".to_owned(), format!("{dir}/"));
         }
     }
+    // An unset variable leaves the signing keys of the config file in place, so that pointing
+    // ripasso at a store with PASSWORD_STORE_DIR doesn't silently turn off the verification.
+    // Turning it off is done explicitly, by setting the variable to an empty value.
     if let Some(keys) = signing_keys {
-        default_store.insert("valid_signing_keys".to_owned(), keys.to_owned());
-    } else {
-        default_store.insert("valid_signing_keys".to_owned(), "-1".to_owned());
+        if keys.trim().is_empty() {
+            default_store.insert("valid_signing_keys".to_owned(), "-1".to_owned());
+        } else {
+            default_store.insert("valid_signing_keys".to_owned(), keys.to_owned());
+        }
     }
 
     let mut stores_map = HashMap::new();
@@ -1455,6 +1460,128 @@ pub fn read_config(
     Ok((settings.build()?, config_file_location))
 }
 
+/// The settings of one password store, one `[stores.<name>]` table in the config file.
+///
+/// This is the only definition of the names of the settings: the config file is both read and
+/// written through this struct, so the two directions can't disagree on what a setting is called.
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct StoreConfig {
+    /// The root directory of the password store
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<PathBuf>,
+    /// Comma separated fingerprints of the keys that are allowed to sign the .gpg-id file
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub valid_signing_keys: Option<String>,
+    /// A file with the style of the store, only used by the cursive frontend
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style_path: Option<PathBuf>,
+    /// The pgp implementation to use for the store
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pgp: Option<CryptoImpl>,
+    /// The name that ripasso used to write the `pgp` setting under. It's only read, never
+    /// written, and `pgp` takes precedence if both are present.
+    #[serde(default, skip_serializing)]
+    pgp_implementation: Option<CryptoImpl>,
+    /// The fingerprint of the users own key, required by the sequoia implementation
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own_fingerprint: Option<String>,
+}
+
+impl StoreConfig {
+    /// The pgp implementation that the store is configured to use, gpg if nothing is configured.
+    #[must_use]
+    pub fn crypto_impl(&self) -> CryptoImpl {
+        self.pgp.or(self.pgp_implementation).unwrap_or_default()
+    }
+
+    /// The configured signing keys. The value "-1" says that there are none, it's what an empty
+    /// `PASSWORD_STORE_SIGNING_KEY` environmental variable is turned into.
+    #[must_use]
+    pub fn signing_keys(&self) -> Option<&str> {
+        self.valid_signing_keys.as_deref().filter(|k| *k != "-1")
+    }
+
+    /// Opens the store that the settings describe. Returns `None` if the store doesn't have
+    /// a path configured.
+    ///
+    /// # Errors
+    /// Returns an `Err` if the store can't be constructed, for example because its directory
+    /// is missing or a fingerprint can't be parsed.
+    pub fn open(&self, store_name: &str, home: Option<&Path>) -> Result<Option<PasswordStore>> {
+        let Some(path) = &self.path else {
+            return Ok(None);
+        };
+
+        let own_fingerprint = self
+            .own_fingerprint
+            .as_deref()
+            .map(str::parse::<Fingerprint>)
+            .transpose()?;
+
+        Ok(Some(PasswordStore::new(
+            store_name,
+            Some(path),
+            self.signing_keys(),
+            home,
+            self.style_path.as_deref(),
+            self.crypto_impl(),
+            own_fingerprint.as_ref(),
+        )?))
+    }
+}
+
+impl From<&PasswordStore> for StoreConfig {
+    fn from(store: &PasswordStore) -> Self {
+        let signing_keys = store.get_valid_gpg_signing_keys();
+
+        Self {
+            path: Some(store.get_store_path()),
+            valid_signing_keys: if signing_keys.is_empty() {
+                None
+            } else {
+                Some(
+                    signing_keys
+                        .iter()
+                        .map(hex::encode_upper)
+                        .collect::<Vec<String>>()
+                        .join(","),
+                )
+            },
+            style_path: store.get_style_file(),
+            pgp: Some(store.crypto.implementation()),
+            pgp_implementation: None,
+            own_fingerprint: store.crypto.own_fingerprint().map(hex::encode_upper),
+        }
+    }
+}
+
+/// The content of the config file.
+#[derive(serde::Serialize)]
+struct Settings {
+    stores: BTreeMap<String, StoreConfig>,
+}
+
+/// Reads the settings of the stores from a config that `read_config` have produced, sorted
+/// by the name of the store. A store with settings that can't be understood is returned as an
+/// `Err`, so that the caller can decide if that should stop the other stores from being used.
+///
+/// Returns `None` if the config doesn't contain any stores at all.
+#[must_use]
+pub fn store_configs(config: &Config) -> Option<Vec<(String, Result<StoreConfig>)>> {
+    let stores: BTreeMap<String, config::Value> = config.get("stores").ok()?;
+
+    Some(
+        stores
+            .into_iter()
+            .map(|(name, value)| {
+                let store_config = value.try_deserialize::<StoreConfig>().map_err(Error::from);
+                (name, store_config)
+            })
+            .collect(),
+    )
+}
+
 /// Save the config of the supplied stores into a file at `config_file_location`.
 ///
 /// # Errors
@@ -1463,7 +1590,9 @@ pub fn save_config(
     stores: &Arc<Mutex<Vec<Arc<Mutex<PasswordStore>>>>>,
     config_file_location: &Path,
 ) -> Result<()> {
-    let mut all_stores_map = HashMap::new();
+    let mut settings = Settings {
+        stores: BTreeMap::new(),
+    };
     let stores_borrowed = stores
         .lock()
         .map_err(|_e| Error::from("problem locking the mutex"))?;
@@ -1471,39 +1600,10 @@ pub fn save_config(
         let store = store
             .lock()
             .map_err(|_e| Error::from("problem locking the mutex"))?;
-        let mut store_map = HashMap::new();
-        store_map.insert(
-            "path",
-            store.get_store_path().to_string_lossy().into_owned(),
-        );
-        if !store.get_valid_gpg_signing_keys().is_empty() {
-            store_map.insert(
-                "valid_signing_keys",
-                store
-                    .get_valid_gpg_signing_keys()
-                    .iter()
-                    .map(hex::encode_upper)
-                    .collect::<Vec<String>>()
-                    .join(","),
-            );
-        }
-
-        if let Some(style_file) = store.get_style_file() {
-            store_map.insert("style_path", style_file.display().to_string());
-        }
-
-        store_map.insert(
-            "pgp_implementation",
-            store.crypto.implementation().to_string(),
-        );
-        if let Some(fp) = store.crypto.own_fingerprint() {
-            store_map.insert("own_fingerprint", hex::encode_upper(fp));
-        }
-        all_stores_map.insert(store.get_name().to_owned(), store_map);
+        settings
+            .stores
+            .insert(store.get_name().to_owned(), StoreConfig::from(&*store));
     }
-
-    let mut settings = HashMap::new();
-    settings.insert("stores", all_stores_map);
 
     let f = File::create(config_file_location)?;
     let mut f = std::io::BufWriter::new(f);

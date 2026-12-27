@@ -3381,6 +3381,7 @@ dependencies = [
  "reqwest",
  "sequoia-gpg-agent",
  "sequoia-openpgp",
+ "serde",
  "tar",
  "tempfile",
  "thiserror",
