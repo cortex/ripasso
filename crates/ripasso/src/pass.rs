@@ -26,7 +26,7 @@ use std::{
 
 use chrono::prelude::*;
 use config::Config;
-use totp_rs::TOTP;
+use totp_rs::Totp;
 use zeroize::Zeroize;
 
 use crate::{
@@ -1091,9 +1091,9 @@ impl PasswordEntry {
             };
             // Use unchecked for sites like Discord, GitHub that still use 80
             // bit secrets. https://github.com/constantoine/totp-rs/issues/46
-            let totp = TOTP::from_url_unchecked(&secret[start_pos..end_pos])?;
+            let totp = Totp::from_url_unchecked(&secret[start_pos..end_pos])?;
             secret.zeroize();
-            Ok(totp.generate_current()?)
+            Ok(totp.generate_current().to_string())
         } else {
             secret.zeroize();
             Err(Error::from("No otpauth:// url in secret"))

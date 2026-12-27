@@ -26,7 +26,7 @@ pub enum Error {
     NoneError,
     HexError(#[from] FromHexError),
     FmtError(#[from] std::fmt::Error),
-    TotpUrlError(#[from] totp_rs::TotpUrlError),
+    TotpError(#[from] totp_rs::TotpError),
     SystemTimeError(#[from] std::time::SystemTimeError),
 }
 
@@ -78,7 +78,7 @@ impl std::fmt::Display for Error {
             Self::FmtError(err) => write!(f, "{err}"),
             Self::SystemTimeError(err) => write!(f, "{err}"),
             Self::NoneError => write!(f, "NoneError"),
-            Self::TotpUrlError(_err) => write!(f, "TOTP url error"),
+            Self::TotpError(_err) => write!(f, "TOTP url error"),
             Self::OptionUtf8(_err) => write!(f, "FromUtf8Error"),
         }
     }
