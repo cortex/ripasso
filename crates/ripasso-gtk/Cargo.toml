@@ -23,10 +23,5 @@ locale_config.workspace = true
 unic-langid.workspace = true
 gettext.workspace = true
 
-[build-dependencies]
-glib-build-tools.workspace = true
-glob.workspace = true
-man.workspace = true
-
 [lints]
 workspace = true

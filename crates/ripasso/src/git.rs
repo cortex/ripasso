@@ -231,13 +231,11 @@ fn find_origin(repo: &Repository) -> Result<(git2::Remote<'_>, String)> {
     for branch in repo.branches(Some(git2::BranchType::Local))? {
         let b = branch?.0;
         if b.is_head() {
-            let upstream_name_buf = repo.branch_upstream_remote(&format!(
-                "refs/heads/{}",
-                b.name()?.ok_or("no branch name")?
-            ))?;
+            let upstream_name_buf =
+                repo.branch_upstream_remote(&format!("refs/heads/{}", b.name()?))?;
             let upstream_name = upstream_name_buf.as_str()?;
             let origin = repo.find_remote(upstream_name)?;
-            return Ok((origin, b.name()?.ok_or("no branch name")?.to_owned()));
+            return Ok((origin, b.name()?.to_owned()));
         }
     }
 

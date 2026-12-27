@@ -53,7 +53,7 @@ fn load_catalog() -> gettext::Catalog {
         translation_locations.insert(0, path);
     }
     if cfg!(debug_assertions) {
-        translation_locations.insert(0, "./crates/ripasso-gtk/res");
+        translation_locations.insert(0, "./crates/ripasso-gtk");
     }
 
     for preferred in locale.tags_for("messages") {
