@@ -22,13 +22,12 @@
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
-    str::FromStr,
     sync::{Arc, Mutex},
 };
 
 use ripasso::{
-    crypto::{CryptoImpl, Fingerprint},
-    pass::{Error, PasswordStore, Result},
+    crypto::CryptoImpl,
+    pass::{Error, PasswordStore},
 };
 
 /// The list of stores the user has configured.
@@ -49,65 +48,6 @@ pub fn default_store_dir(home: Option<&Path>) -> PathBuf {
     ripasso::pass::password_dir_raw(None, home)
 }
 
-/// Builds one store from its `[stores.<name>]` table.
-///
-/// # Errors
-/// Returns an `Err` if the store can't be constructed, for example because its
-/// directory is missing.
-fn store_from_config(
-    store_name: &str,
-    store: &HashMap<String, config::Value>,
-    home: Option<&Path>,
-) -> Result<Option<PasswordStore>> {
-    let Some(store_dir) = store.get("path") else {
-        return Ok(None);
-    };
-    let password_store_dir = PathBuf::from(store_dir.clone().into_string()?);
-
-    let valid_signing_keys = match store.get("valid_signing_keys") {
-        Some(k) => match k.clone().into_string() {
-            Err(_) => None,
-            Ok(key) => {
-                if key == "-1" {
-                    None
-                } else {
-                    Some(key)
-                }
-            }
-        },
-        None => None,
-    };
-
-    let style_path_opt = match store.get("style_path") {
-        Some(path) => match path.clone().into_string() {
-            Ok(p) => Some(PathBuf::from(p)),
-            Err(_err) => None,
-        },
-        None => None,
-    };
-
-    let pgp_impl = match store.get("pgp") {
-        Some(pgp_str) => CryptoImpl::from_str(&pgp_str.clone().into_string()?),
-        None => Ok(CryptoImpl::GpgMe),
-    }?;
-
-    let own_fingerprint = store
-        .get("own_fingerprint")
-        .map(|k| k.clone().into_string().map(|fp| Fingerprint::from_str(&fp)))
-        .transpose()?
-        .transpose()?;
-
-    Ok(Some(PasswordStore::new(
-        store_name,
-        Some(&password_store_dir),
-        valid_signing_keys.as_deref(),
-        home,
-        style_path_opt.as_deref(),
-        pgp_impl,
-        own_fingerprint.as_ref(),
-    )?))
-}
-
 /// Builds the configured stores.
 ///
 /// A store that fails to load is returned in the second element rather than
@@ -121,23 +61,12 @@ pub fn get_stores(
     let mut final_stores: Vec<PasswordStore> = vec![];
     let mut failures: Vec<(String, Error)> = vec![];
 
-    if let Ok(stores) = config.get::<HashMap<String, config::Value>>("stores") {
-        let mut names: Vec<&String> = stores.keys().collect();
-        names.sort();
-
-        for store_name in names {
-            let table = match stores[store_name].clone().into_table() {
-                Ok(table) => table,
-                Err(err) => {
-                    failures.push((store_name.clone(), err.into()));
-                    continue;
-                }
-            };
-
-            match store_from_config(store_name, &table, home) {
+    if let Some(store_configs) = ripasso::pass::store_configs(config) {
+        for (store_name, store_config) in store_configs {
+            match store_config.and_then(|store_config| store_config.open(&store_name, home)) {
                 Ok(Some(store)) => final_stores.push(store),
                 Ok(None) => {}
-                Err(err) => failures.push((store_name.clone(), err)),
+                Err(err) => failures.push((store_name, err)),
             }
         }
     } else if let Some(home) = home {

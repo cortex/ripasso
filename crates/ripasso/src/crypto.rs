@@ -37,11 +37,14 @@ use crate::{
 
 /// The different pgp implementations we support
 #[non_exhaustive]
-#[derive(PartialEq, Copy, Clone, Debug, Eq)]
+#[derive(PartialEq, Copy, Clone, Debug, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum CryptoImpl {
     /// Implemented with the help of the gpgme crate
+    #[default]
+    #[serde(rename = "gpg")]
     GpgMe,
     /// Implemented with the help of the sequoia crate
+    #[serde(rename = "sequoia")]
     Sequoia,
 }
 
