@@ -31,6 +31,36 @@ in the file .gpg-id, one pgp key id per line.")
             .paragraph("Control + f : pull from the git repository")
             .paragraph("Control + g : push to the git repository")
             .paragraph("Escape : quit "))
+        .custom(man::prelude::Section::new("totp secrets")
+            .paragraph("ripasso-cursive can generate time-based one-time passwords (TOTP), the six digit codes that many \
+sites ask for as a second factor when logging in. The TOTP secret is stored inside a password entry as an otpauth:// url, \
+the same format that the pass-otp extension to pass uses, so entries can be shared between the two programs.")
+            .paragraph("To add a TOTP secret, create a new entry with Insert or edit an existing one with Control + o, \
+and put the url on a line of its own below the password:")
+            .paragraph("  correct horse battery staple")
+            .paragraph("  otpauth://totp/Example:alice@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example")
+            .paragraph("The site that you enable two-factor authentication on usually shows the secret as a QR code, which \
+contains an otpauth:// url, together with a link like \"can't scan the code?\" that displays the secret as text. If you \
+only get the text secret, write the url yourself by replacing the secret parameter in the example above. When saving, \
+ripasso-cursive asks you to confirm that you want to store a TOTP secret in the password store.")
+            .paragraph("To use the secret, mark the entry and press Control + b. The code that is valid right now is \
+placed in the copy buffer, ready to be pasted into the login form. Unlike a copied password, the code is not removed from the \
+copy buffer after 40 seconds, but it stops being valid after about a minute. If the entry doesn't contain an otpauth:// \
+url, an error message is shown instead.")
+            .paragraph("The url can be placed anywhere in the entry and ends at the first whitespace character. \
+If an entry contains more than one url, the first one is used. The parts of the url are:")
+            .paragraph("totp : the type, only totp is supported, counter based hotp urls are rejected")
+            .paragraph("Example:alice@example.com : a label with the name of the issuer and the account, it's not used when generating the code")
+            .paragraph("secret : required, the shared secret encoded as base32")
+            .paragraph("issuer : optional, the name of the site, must be the same as the issuer in the label if both are given")
+            .paragraph("algorithm : optional, one of SHA1, SHA256 or SHA512, defaults to SHA1")
+            .paragraph("digits : optional, the length of the generated code, defaults to 6")
+            .paragraph("period : optional, the number of seconds that a code is valid, defaults to 30")
+            .paragraph("The generated code depends on the current time, so the clock of your computer needs to be correct.")
+            .paragraph("Keep in mind that a TOTP secret that is stored next to the password turns two-factor authentication \
+into one factor: anyone who can decrypt the entry can log in. Everyone that the entry is encrypted for, see the list with \
+Control + v, can generate codes. Consider keeping TOTP secrets in a separate password store, or on a separate device, for \
+accounts where that matters."))
         .custom(man::prelude::Section::new("usage note")
             .paragraph("ripasso-cursive reads $HOME/.password-store/ by default, override this by setting
 the PASSWORD_STORE_DIR environmental variable.")
