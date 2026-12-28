@@ -8,11 +8,11 @@ edition = "2024"
 license = "GPL-3.0-only"
 authors = ["Joakim Lundborg <joakim.lundborg@gmail.com>", "Alexander Kjäll <alexander.kjall@gmail.com>"]
 repository = "https://github.com/cortex/ripasso/"
-version = "0.8.0"
+version = "0.9.0"
 
 [workspace.dependencies]
 # local crates
-ripasso = { path = "./crates/ripasso", version = "0.8.0" }
+ripasso = { path = "./crates/ripasso", version = "0.9.0" }
 
 # non-local crates
 anyhow = "1"
