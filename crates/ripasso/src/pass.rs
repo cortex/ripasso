@@ -80,8 +80,13 @@ impl Default for PasswordStore {
 impl PasswordStore {
     /// Constructs a `PasswordStore` object. If `password_store_signing_key` is present,
     /// the function verifies that the .gpg-id file is signed correctly
+    ///
+    /// `gnupg_home` is the directory that gnupg have its files in, the value of the `GNUPGHOME`
+    /// environmental variable. It's used by the sequoia implementation to talk to gpg-agent,
+    /// and `.gnupg` in `home` is used if it's `None`.
     /// # Errors
     /// If the configuration or the on disk setup is incorrect
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         store_name: &str,
         password_store_dir: Option<&Path>,
@@ -90,6 +95,7 @@ impl PasswordStore {
         style_file: Option<&Path>,
         crypto_impl: CryptoImpl,
         own_fingerprint: Option<&Fingerprint>,
+        gnupg_home: Option<&Path>,
     ) -> Result<Self> {
         let pass_home = password_dir_raw(password_store_dir, home);
         if !pass_home.exists() {
@@ -108,6 +114,7 @@ impl PasswordStore {
                     &home.join(".local"),
                     own_fingerprint.ok_or_else(|| Error::from("own_fingerprint is not configured, required for using Sequoia as pgp implementation"))?.to_owned(),
                     &home,
+                    &gnupg_home.map_or_else(|| home.join(".gnupg"), ToOwned::to_owned),
                 )?)
             }
         };
@@ -1508,7 +1515,12 @@ impl StoreConfig {
     /// # Errors
     /// Returns an `Err` if the store can't be constructed, for example because its directory
     /// is missing or a fingerprint can't be parsed.
-    pub fn open(&self, store_name: &str, home: Option<&Path>) -> Result<Option<PasswordStore>> {
+    pub fn open(
+        &self,
+        store_name: &str,
+        home: Option<&Path>,
+        gnupg_home: Option<&Path>,
+    ) -> Result<Option<PasswordStore>> {
         let Some(path) = &self.path else {
             return Ok(None);
         };
@@ -1527,6 +1539,7 @@ impl StoreConfig {
             self.style_path.as_deref(),
             self.crypto_impl(),
             own_fingerprint.as_ref(),
+            gnupg_home,
         )?))
     }
 }

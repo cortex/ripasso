@@ -116,6 +116,7 @@ fn populate_password_list_small_repo() -> Result<()> {
         None,
         CryptoImpl::GpgMe,
         None,
+        None,
     )?;
     let results = store.all_passwords()?;
 
@@ -210,6 +211,7 @@ fn populate_password_list_repo_with_deleted_files() -> Result<()> {
         None,
         CryptoImpl::GpgMe,
         None,
+        None,
     )?;
     let results = store.all_passwords()?;
 
@@ -231,6 +233,7 @@ fn populate_password_list_directory_without_git() -> Result<()> {
         Some(&dir.dir()),
         None,
         CryptoImpl::GpgMe,
+        None,
         None,
     )?;
     let results = store.all_passwords()?;
@@ -265,6 +268,7 @@ fn password_store_with_files_in_initial_commit() -> Result<()> {
         None,
         CryptoImpl::GpgMe,
         None,
+        None,
     )?;
     let results = store.all_passwords()?;
 
@@ -291,6 +295,7 @@ fn password_store_with_relative_path() -> Result<()> {
         Some(&dir.dir()),
         None,
         CryptoImpl::GpgMe,
+        None,
         None,
     )?;
 
@@ -324,6 +329,7 @@ fn password_store_with_shallow_checkout() -> Result<()> {
         None,
         CryptoImpl::GpgMe,
         None,
+        None,
     )?;
     let results = store.all_passwords()?;
 
@@ -346,6 +352,7 @@ fn password_store_with_sparse_checkout() -> Result<()> {
         Some(&dir.dir()),
         None,
         CryptoImpl::GpgMe,
+        None,
         None,
     )?;
     let results = store.all_passwords()?;
@@ -383,6 +390,7 @@ fn password_store_with_symlink() -> Result<()> {
         Some(&link_dir),
         None,
         CryptoImpl::GpgMe,
+        None,
         None,
     )?;
     let results = store.all_passwords()?;
@@ -935,6 +943,7 @@ fn save_config_round_trip() {
         Some(&Fingerprint::V4(
             <[u8; 20]>::from_hex("7E068070D5EF794B00C8A9D91D108E6C07CBC406").unwrap(),
         )),
+        None,
     )
     .unwrap();
     let expected = StoreConfig::from(&store);
@@ -953,7 +962,10 @@ fn save_config_round_trip() {
     assert_eq!(&expected, read);
     assert_eq!(CryptoImpl::Sequoia, read.crypto_impl());
 
-    let reopened = read.open("default", Some(home.path())).unwrap().unwrap();
+    let reopened = read
+        .open("default", Some(home.path()), None)
+        .unwrap()
+        .unwrap();
     assert_eq!(CryptoImpl::Sequoia, reopened.crypto.implementation());
 }
 
@@ -1037,6 +1049,7 @@ fn save_config_one_store() {
         Some(style_file.path()),
         CryptoImpl::Sequoia,
         Some(&Fingerprint::V4([0; 20])),
+        None,
     )
     .unwrap();
 
@@ -1074,6 +1087,7 @@ fn save_config_one_store_with_pgp_impl() {
         None,
         CryptoImpl::GpgMe,
         None,
+        None,
     )
     .unwrap();
 
@@ -1107,6 +1121,7 @@ fn save_config_one_store_with_fingerprint() {
         Some(&Fingerprint::V4(
             <[u8; 20]>::from_hex("7E068070D5EF794B00C8A9D91D108E6C07CBC406").unwrap(),
         )),
+        None,
     )
     .unwrap();
 
@@ -1182,6 +1197,7 @@ fn rename_file_absolute_path() -> Result<()> {
         Some(&dir.dir()),
         None,
         CryptoImpl::GpgMe,
+        None,
         None,
     )?;
     store.reload_password_list()?;
@@ -1570,6 +1586,7 @@ fn delete_file() -> Result<()> {
         None,
         CryptoImpl::GpgMe,
         None,
+        None,
     )?;
 
     let pe = PasswordEntry::new(
@@ -1609,6 +1626,7 @@ fn get_history_no_repo() -> Result<()> {
         None,
         CryptoImpl::GpgMe,
         None,
+        None,
     )?;
 
     let pe = PasswordEntry::new(
@@ -1638,6 +1656,7 @@ fn get_history_with_repo() -> Result<()> {
         Some(&dir.dir()),
         None,
         CryptoImpl::GpgMe,
+        None,
         None,
     )?;
     let results = store.all_passwords()?;
@@ -2131,7 +2150,15 @@ fn test_verify_gpg_id_files_untrusted_key_in_keyring() {
         valid_gpg_signing_keys: vec![sofp],
         passwords: [].to_vec(),
         style_file: None,
-        crypto: Box::new(Sequoia::new(&td.path().join("local"), sofp, td.path()).unwrap()),
+        crypto: Box::new(
+            Sequoia::new(
+                &td.path().join("local"),
+                sofp,
+                td.path(),
+                &td.path().join(".gnupg"),
+            )
+            .unwrap(),
+        ),
         user_home: None,
     };
 

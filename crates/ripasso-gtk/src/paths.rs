@@ -36,6 +36,8 @@ pub struct Paths {
     /// This is the directory PGP certificate operations use, matching the
     /// cursive frontend (REQ-20).
     pub data_home: Option<PathBuf>,
+    /// `$GNUPGHOME`, if set. The sequoia pgp implementation finds gpg-agent there.
+    pub gnupg_home: Option<PathBuf>,
     /// `$PASSWORD_STORE_DIR`, if set.
     pub store_dir: Option<String>,
     /// `$PASSWORD_STORE_SIGNING_KEY`, if set.
@@ -58,10 +60,16 @@ impl Paths {
             Err(_) => home.as_ref().map(|h| h.join(".local")),
         };
 
+        // gnupg treats an empty value as if the variable isn't set
+        let gnupg_home = std::env::var_os("GNUPGHOME")
+            .filter(|gnupg_home| !gnupg_home.is_empty())
+            .map(PathBuf::from);
+
         Self {
             home,
             config_home,
             data_home,
+            gnupg_home,
             store_dir: std::env::var("PASSWORD_STORE_DIR").ok(),
             signing_key: std::env::var("PASSWORD_STORE_SIGNING_KEY").ok(),
         }

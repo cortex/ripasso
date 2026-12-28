@@ -1,7 +1,7 @@
 //! Adding, editing and removing password stores (REQ-23 … REQ-25).
 
 use std::{
-    path::{Path, PathBuf},
+    path::PathBuf,
     rc::Rc,
     str::FromStr,
     sync::{Arc, Mutex},
@@ -16,6 +16,7 @@ use ripasso::{
 
 use crate::{
     dialogs::{FormDialog, field},
+    paths::Paths,
     store_object::StoreObject,
     tr,
     utils::confirm_dialog,
@@ -262,7 +263,8 @@ fn members_field(
 ///
 /// An existing directory is registered as it is; a new one is created on disk
 /// with the selected members (AC-23.2).
-fn store_from_form(form: &StoreForm, home: Option<&Path>) -> Result<PasswordStore> {
+fn store_from_form(form: &StoreForm, paths: &Paths) -> Result<PasswordStore> {
+    let home = paths.home.as_deref();
     let name = form.name.text().to_string();
     if name.trim().is_empty() {
         return Err(Error::from(tr("The store needs a name")));
@@ -286,6 +288,7 @@ fn store_from_form(form: &StoreForm, home: Option<&Path>) -> Result<PasswordStor
             None,
             form.crypto_impl(),
             own_fingerprint.as_ref(),
+            paths.gnupg_home.as_deref(),
         )
     } else {
         let recipients = form.selected_recipients();
@@ -314,9 +317,7 @@ pub fn new_store(window: &Window) {
         form,
         #[upgrade_or_panic]
         move |_| {
-            let home = window.paths().home;
-
-            let store = match store_from_form(&form, home.as_deref()) {
+            let store = match store_from_form(&form, &window.paths()) {
                 Ok(store) => store,
                 Err(err) => {
                     window.error(&err);
@@ -364,9 +365,7 @@ pub fn edit_store(window: &Window, store: &StoreObject) {
         original_name,
         #[upgrade_or_panic]
         move |_| {
-            let home = window.paths().home;
-
-            let replacement = match store_from_form(&form, home.as_deref()) {
+            let replacement = match store_from_form(&form, &window.paths()) {
                 Ok(store) => store,
                 Err(err) => {
                     window.error(&err);

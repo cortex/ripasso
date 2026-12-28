@@ -156,6 +156,7 @@ fn create_git_repo(window: &Window, target: &Path) {
         None,
         CryptoImpl::GpgMe,
         None,
+        None,
     ) {
         Ok(store) => store,
         Err(err) => {

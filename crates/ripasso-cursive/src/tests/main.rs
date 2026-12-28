@@ -38,6 +38,7 @@ fn do_delete_normal() {
         None,
         CryptoImpl::GpgMe,
         None,
+        None,
     )
     .unwrap();
     store.passwords.push(PasswordEntry::new(
@@ -125,6 +126,7 @@ fn do_delete_one_entry() {
         None,
         None,
         CryptoImpl::GpgMe,
+        None,
         None,
     )
     .unwrap();
