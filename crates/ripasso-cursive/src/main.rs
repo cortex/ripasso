@@ -1482,11 +1482,15 @@ fn get_translation_catalog() -> gettext::Catalog {
     gettext::Catalog::empty()
 }
 
-fn get_stores(config: &config::Config, home: Option<&Path>) -> Result<Vec<PasswordStore>> {
+fn get_stores(
+    config: &config::Config,
+    home: Option<&Path>,
+    gnupg_home: Option<&Path>,
+) -> Result<Vec<PasswordStore>> {
     let mut final_stores: Vec<PasswordStore> = vec![];
     if let Some(store_configs) = pass::store_configs(config) {
         for (store_name, store_config) in store_configs {
-            if let Some(store) = store_config?.open(&store_name, home)? {
+            if let Some(store) = store_config?.open(&store_name, home, gnupg_home)? {
                 final_stores.push(store);
             }
         }
@@ -1503,6 +1507,7 @@ fn get_stores(config: &config::Config, home: Option<&Path>) -> Result<Vec<Passwo
                 None,
                 CryptoImpl::GpgMe,
                 None,
+                gnupg_home,
             )?);
         }
     }
@@ -1553,8 +1558,9 @@ fn do_save_edit_config(
     name: &str,
     config_file_location: &Path,
     home: Option<&Path>,
+    gnupg_home: Option<&Path>,
 ) {
-    let res = save_edit_config(ui, stores, name, config_file_location, home);
+    let res = save_edit_config(ui, stores, name, config_file_location, home, gnupg_home);
     if let Err(err) = res {
         helpers::errorbox(ui, &err);
     }
@@ -1566,6 +1572,7 @@ fn save_edit_config(
     name: &str,
     config_file_location: &Path,
     home: Option<&Path>,
+    gnupg_home: Option<&Path>,
 ) -> Result<()> {
     let e_n = &*get_value_from_input(ui, "edit_name_input").unwrap();
     let e_d = &*get_value_from_input(ui, "edit_directory_input").unwrap();
@@ -1606,6 +1613,7 @@ fn save_edit_config(
         None,
         pgp_impl,
         Some(&own_fingerprint),
+        gnupg_home,
     );
     if let Err(err) = new_store {
         helpers::errorbox(ui, &err);
@@ -1774,6 +1782,7 @@ fn edit_store_in_config(
     stores: &StoreListType,
     config_file_location: &Path,
     home: Option<&Path>,
+    gnupg_home: Option<&Path>,
 ) -> Result<()> {
     let all_recipients = all_recipients_from_stores(stores)?;
 
@@ -1836,11 +1845,20 @@ fn edit_store_in_config(
     let config_file_location2 = config_file_location.clone();
     let home = home.map(ToOwned::to_owned);
     let home2 = home.clone();
+    let gnupg_home = gnupg_home.map(ToOwned::to_owned);
+    let gnupg_home2 = gnupg_home.clone();
 
     let d = Dialog::around(fields)
         .title(CATALOG.gettext("Edit store config"))
         .button(CATALOG.gettext("Save"), move |ui: &mut Cursive| {
-            do_save_edit_config(ui, &stores2, &name2, &config_file_location, home.as_deref());
+            do_save_edit_config(
+                ui,
+                &stores2,
+                &name2,
+                &config_file_location,
+                home.as_deref(),
+                gnupg_home.as_deref(),
+            );
             ui.pop_layer();
         })
         .dismiss_button(CATALOG.gettext("Cancel"));
@@ -1856,6 +1874,7 @@ fn edit_store_in_config(
                 &name3,
                 &config_file_location2,
                 home2.as_deref(),
+                gnupg_home2.as_deref(),
             );
             ui.pop_layer();
         });
@@ -2043,8 +2062,9 @@ fn do_show_manage_config_dialog(
     stores: StoreListType,
     config_file_location: PathBuf,
     home: Option<&Path>,
+    gnupg_home: Option<&Path>,
 ) {
-    let res = show_manage_config_dialog(ui, stores, config_file_location, home);
+    let res = show_manage_config_dialog(ui, stores, config_file_location, home, gnupg_home);
     if let Err(err) = res {
         helpers::errorbox(ui, &err);
     }
@@ -2055,6 +2075,7 @@ fn show_manage_config_dialog(
     stores: StoreListType,
     config_file_location: PathBuf,
     home: Option<&Path>,
+    gnupg_home: Option<&Path>,
 ) -> Result<()> {
     let mut stores_view = SelectView::<String>::new()
         .h_align(cursive::align::HAlign::Left)
@@ -2085,10 +2106,17 @@ fn show_manage_config_dialog(
     let config_file_location3 = config_file_location.clone();
     let home = home.map(ToOwned::to_owned);
     let home2 = home.clone();
+    let gnupg_home = gnupg_home.map(ToOwned::to_owned);
 
     let recipients_event = OnEventView::new(ll)
         .on_event(Event::CtrlChar('e'), move |ui: &mut Cursive| {
-            let res = edit_store_in_config(ui, &stores, &config_file_location, home.as_deref());
+            let res = edit_store_in_config(
+                ui,
+                &stores,
+                &config_file_location,
+                home.as_deref(),
+                gnupg_home.as_deref(),
+            );
             if let Err(err) = res {
                 helpers::errorbox(ui, &err);
             }
@@ -2155,9 +2183,10 @@ fn load_config(home: Option<&Path>) -> Result<(Config, PathBuf)> {
 fn validate_setup(
     config: &Config,
     home: Option<&Path>,
+    gnupg_home: Option<&Path>,
     config_file_location: &Path,
 ) -> Result<(StoreListType, PasswordStoreType)> {
-    let stores = get_stores(config, home);
+    let stores = get_stores(config, home, gnupg_home);
     if let Err(err) = stores {
         eprintln!("Error {err}");
         process::exit(1);
@@ -2398,10 +2427,12 @@ fn create_stores_tree(
     stores: &StoreListType,
     config_file_location: &Path,
     home: Option<&Path>,
+    gnupg_home: Option<&Path>,
 ) -> Result<Tree> {
     let stores = stores.clone();
     let config_file_location = config_file_location.to_path_buf();
     let home = home.map(ToOwned::to_owned);
+    let gnupg_home = gnupg_home.map(ToOwned::to_owned);
 
     let mut tree = Tree::new();
 
@@ -2420,6 +2451,7 @@ fn create_stores_tree(
             stores.clone(),
             config_file_location.clone(),
             home.as_deref(),
+            gnupg_home.as_deref(),
         );
     });
 
@@ -2432,6 +2464,7 @@ fn add_menubar(
     xdg_data_home: &Path,
     config_file_location: &Path,
     home: Option<&Path>,
+    gnupg_home: Option<&Path>,
 ) -> Result<()> {
     let xdg_data_home = xdg_data_home.to_path_buf();
     let config_file_location = config_file_location.to_path_buf();
@@ -2519,7 +2552,7 @@ fn add_menubar(
             .leaf(CATALOG.gettext("Quit (esc)"), Cursive::quit),
     );
 
-    let tree = create_stores_tree(store, stores, &config_file_location, home)?;
+    let tree = create_stores_tree(store, stores, &config_file_location, home, gnupg_home)?;
     ui.menubar().add_subtree(CATALOG.gettext("Stores"), tree);
 
     Ok(())
@@ -2544,13 +2577,23 @@ fn main() -> Result<()> {
         Ok(data_home_path) => PathBuf::from(data_home_path),
     };
 
+    // gnupg treats an empty value as if the variable isn't set
+    let gnupg_home = std::env::var_os("GNUPGHOME")
+        .filter(|gnupg_home| !gnupg_home.is_empty())
+        .map(PathBuf::from);
+
     let (config, config_file_location) = load_config(home.as_deref())?;
 
     for path in validate_stores_config(&config, home.as_deref()) {
         wizard::show_init_menu(Some(&path), home.as_deref());
     }
 
-    let (stores, store) = validate_setup(&config, home.as_deref(), &config_file_location)?;
+    let (stores, store) = validate_setup(
+        &config,
+        home.as_deref(),
+        gnupg_home.as_deref(),
+        &config_file_location,
+    )?;
 
     let mut ui = Cursive::default();
 
@@ -2571,6 +2614,7 @@ fn main() -> Result<()> {
         &xdg_data_home,
         &config_file_location,
         home.as_deref(),
+        gnupg_home.as_deref(),
     )?;
 
     ui.add_global_callback(Key::F1, Cursive::select_menubar);

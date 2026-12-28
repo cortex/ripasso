@@ -57,13 +57,16 @@ pub fn default_store_dir(home: Option<&Path>) -> PathBuf {
 pub fn get_stores(
     config: &config::Config,
     home: Option<&Path>,
+    gnupg_home: Option<&Path>,
 ) -> (Vec<PasswordStore>, Vec<(String, Error)>) {
     let mut final_stores: Vec<PasswordStore> = vec![];
     let mut failures: Vec<(String, Error)> = vec![];
 
     if let Some(store_configs) = ripasso::pass::store_configs(config) {
         for (store_name, store_config) in store_configs {
-            match store_config.and_then(|store_config| store_config.open(&store_name, home)) {
+            match store_config
+                .and_then(|store_config| store_config.open(&store_name, home, gnupg_home))
+            {
                 Ok(Some(store)) => final_stores.push(store),
                 Ok(None) => {}
                 Err(err) => failures.push((store_name, err)),
@@ -79,6 +82,7 @@ pub fn get_stores(
                 Some(home),
                 None,
                 CryptoImpl::GpgMe,
+                None,
                 None,
             ) {
                 Ok(store) => final_stores.push(store),

@@ -10,7 +10,7 @@ use std::{
 
 use hex::FromHex;
 use sequoia_openpgp::{
-    Cert, KeyHandle, KeyID,
+    Cert, KeyHandle,
     crypto::SessionKey,
     parse::{
         Parse,
@@ -518,10 +518,8 @@ fn download_keys(recipient_key_id: &str) -> Result<String> {
 struct Helper<'a> {
     /// A sequoia policy to use in various operations
     policy: &'a dyn Policy,
-    /// the users cert
+    /// the users cert, with the private key if `ctx` isn't set
     secret: Option<Arc<Cert>>,
-    /// all certs
-    key_ring: &'a HashMap<Fingerprint, Arc<Cert>>,
     /// This is all the certificates that are allowed to sign something
     public_keys: Vec<Arc<Cert>>,
     /// context if talking to `gpg_agent` for example
@@ -563,47 +561,6 @@ impl VerificationHelper for Helper<'_> {
     }
 }
 
-fn find(
-    key_ring: &HashMap<Fingerprint, Arc<Cert>>,
-    recipient: Option<&KeyHandle>,
-) -> Result<Arc<Cert>> {
-    let recipient = recipient.as_ref().ok_or(Error::from("No recipient"))?;
-
-    match recipient {
-        KeyHandle::Fingerprint(fpr) => match fpr {
-            sequoia_openpgp::Fingerprint::V6(v6) => {
-                if let Some(key_handle) = key_ring.get(&Fingerprint::V6(*v6)) {
-                    return Ok(key_handle.clone());
-                }
-            }
-            sequoia_openpgp::Fingerprint::V4(v4) => {
-                if let Some(key_handle) = key_ring.get(&Fingerprint::V4(*v4)) {
-                    return Ok(key_handle.clone());
-                }
-            }
-            sequoia_openpgp::Fingerprint::Unknown { .. } => {
-                return Err(Error::from("unknown fingerprint version"));
-            }
-            _ => {}
-        },
-        KeyHandle::KeyID(key_id) => match key_id {
-            KeyID::Long(bytes) => {
-                for (key, value) in key_ring {
-                    if key.as_ref()[0..8] == *bytes {
-                        return Ok(value.clone());
-                    }
-                }
-            }
-            KeyID::Invalid(_) => {
-                return Err(Error::from("Invalid key ID"));
-            }
-            _ => {}
-        },
-    }
-
-    Err(Error::from("key not found in keyring"))
-}
-
 impl DecryptionHelper for Helper<'_> {
     fn decrypt(
         &mut self,
@@ -612,29 +569,42 @@ impl DecryptionHelper for Helper<'_> {
         sym_algo: Option<SymmetricAlgorithm>,
         decrypt: &mut dyn FnMut(Option<SymmetricAlgorithm>, &SessionKey) -> bool,
     ) -> sequoia_openpgp::Result<Option<Cert>> {
-        if self.secret.is_none() {
-            // we don't know which key is the users own key, so lets try them all
-            let mut selected_fingerprint: Option<Arc<Cert>> = None;
+        if let Some(ctx) = &self.ctx {
+            // The private key is managed by gpg-agent, so we ask it to do the decryption with
+            // the key that the message was encrypted to, which normally is a subkey.
+            let cert = self
+                .secret
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("no user cert"))?;
+
             for pkesk in pkesks {
-                if let Ok(cert) = find(self.key_ring, pkesk.recipient().as_ref()) {
-                    let key = cert.primary_key().key();
-                    let mut pair = sequoia_gpg_agent::KeyPair::new_for_gnupg_context(
-                        self.ctx
-                            .as_ref()
-                            .ok_or_else(|| anyhow::anyhow!("no context configured"))?,
-                        key,
-                    )?;
+                let recipient = pkesk.recipient();
+                for key in cert.keys() {
+                    // A message can hide who the recipient is, and then all keys are tried.
+                    if recipient
+                        .as_ref()
+                        .is_some_and(|r| !key.key().key_handle().aliases(r))
+                    {
+                        continue;
+                    }
+
+                    let Ok(mut pair) =
+                        sequoia_gpg_agent::KeyPair::new_for_gnupg_context(ctx, key.key())
+                    else {
+                        continue;
+                    };
                     if pkesk
                         .decrypt(&mut pair, sym_algo)
                         .is_some_and(|(algo, session_key)| decrypt(algo, &session_key))
                     {
-                        selected_fingerprint = Some(cert);
-                        break;
+                        return Ok(Some(cert.as_ref().clone()));
                     }
                 }
             }
 
-            return Ok(selected_fingerprint.map(|f| f.as_ref().clone()));
+            return Err(anyhow::anyhow!(
+                "gpg-agent didn't manage to decrypt the ciphertext with the users key"
+            ));
         }
         // The encryption key is the first and only subkey.
         let key = self
@@ -704,21 +674,71 @@ impl Key for SequoiaKey {
     }
 }
 
+/// The location of the shared `OpenPGP` certificate store, `pgp.cert.d`, that `sq` and other
+/// programs built on sequoia keeps the public keys in.
+fn shared_cert_store(user_home: &Path) -> std::path::PathBuf {
+    if cfg!(target_os = "macos") {
+        user_home
+            .join("Library")
+            .join("Application Support")
+            .join("pgp.cert.d")
+    } else {
+        user_home.join(".local").join("share").join("pgp.cert.d")
+    }
+}
+
+/// Reads the cert with the specified fingerprint from the shared `OpenPGP` certificate store.
+/// Returns `None` if the store doesn't have that cert.
+///
+/// Only the requested cert is read, and not the rest of the store, since all certs in the
+/// key ring are trusted by ripasso.
+/// # Errors
+/// If the file can't be read, or if it doesn't contain the cert that it's named after.
+fn read_from_shared_cert_store(
+    user_home: &Path,
+    fingerprint: &Fingerprint,
+) -> Result<Option<Cert>> {
+    // The certs are stored in a file named after the lower case hex fingerprint, with the two
+    // first characters as a directory.
+    let name = hex::encode(fingerprint);
+    let path = shared_cert_store(user_home)
+        .join(&name[..2])
+        .join(&name[2..]);
+    if !path.is_file() {
+        return Ok(None);
+    }
+
+    let cert = Cert::from_bytes(&fs::read(path)?)?;
+    if cert.fingerprint().as_bytes() != fingerprint.as_ref() {
+        return Err(Error::from(
+            "the cert in the shared certificate store doesn't match its file name",
+        ));
+    }
+
+    Ok(Some(cert))
+}
+
 /// If the user selects to use sequoia as their pgp implementation.
 pub struct Sequoia {
     /// key id of the user.
     user_key_id: Fingerprint,
     /// All certs in the keys directory
     key_ring: HashMap<Fingerprint, Arc<Cert>>,
-    /// The home directory of the user, for gnupg context
-    user_home: std::path::PathBuf,
+    /// The home directory of gnupg, where the socket to gpg-agent is found
+    gnupg_home: std::path::PathBuf,
 }
 
 impl Sequoia {
-    /// creates the sequoia object
+    /// creates the sequoia object, `gnupg_home` is the directory that gnupg have its files in,
+    /// normally `.gnupg` in the users home directory.
     /// # Errors
     /// If there is any problems reading the keys directory
-    pub fn new(config_path: &Path, own_fingerprint: Fingerprint, user_home: &Path) -> Result<Self> {
+    pub fn new(
+        config_path: &Path,
+        own_fingerprint: Fingerprint,
+        user_home: &Path,
+        gnupg_home: &Path,
+    ) -> Result<Self> {
         let mut key_ring: HashMap<Fingerprint, Arc<Cert>> = HashMap::new();
 
         let dir = config_path.join("share").join("ripasso").join("keys");
@@ -736,10 +756,18 @@ impl Sequoia {
             }
         }
 
+        // The users own key might be managed outside of ripasso, and then it's found in the
+        // certificate store that is shared between the programs that uses sequoia.
+        if !key_ring.contains_key(&own_fingerprint)
+            && let Some(cert) = read_from_shared_cert_store(user_home, &own_fingerprint)?
+        {
+            key_ring.insert(own_fingerprint, Arc::new(cert));
+        }
+
         Ok(Self {
             user_key_id: own_fingerprint,
             key_ring,
-            user_home: user_home.to_path_buf(),
+            gnupg_home: gnupg_home.to_path_buf(),
         })
     }
 
@@ -747,12 +775,12 @@ impl Sequoia {
     pub fn from_values(
         user_key_id: Fingerprint,
         key_ring: HashMap<Fingerprint, Arc<Cert>>,
-        user_home: &Path,
+        gnupg_home: &Path,
     ) -> Self {
         Self {
             user_key_id,
             key_ring,
-            user_home: user_home.to_path_buf(),
+            gnupg_home: gnupg_home.to_path_buf(),
         }
     }
 
@@ -831,7 +859,6 @@ impl Crypto for Sequoia {
             let helper = Helper {
                 policy: &p,
                 secret: Some(decrypt_key.clone()),
-                key_ring: &self.key_ring,
                 public_keys: vec![],
                 ctx: None,
                 do_signature_verification: false,
@@ -852,10 +879,9 @@ impl Crypto for Sequoia {
             let helper = Helper {
                 policy: &p,
                 secret: Some(decrypt_key.clone()),
-                key_ring: &self.key_ring,
                 public_keys: vec![],
                 ctx: Some(
-                    sequoia_gpg_agent::gnupg::Context::with_homedir(&self.user_home)
+                    sequoia_gpg_agent::gnupg::Context::with_homedir(&self.gnupg_home)
                         .map_err(anyhow::Error::from)?,
                 ),
                 do_signature_verification: false,
@@ -987,7 +1013,6 @@ impl Crypto for Sequoia {
         let helper = Helper {
             policy: &p,
             secret: None,
-            key_ring: &self.key_ring,
             public_keys: senders,
             ctx: None,
             do_signature_verification: true,

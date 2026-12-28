@@ -1,4 +1,11 @@
-use std::{collections::HashMap, str::FromStr, sync::Arc};
+use std::{
+    collections::HashMap,
+    io::Write,
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    str::FromStr,
+    sync::Arc,
+};
 
 use hex::FromHex;
 use sequoia_openpgp::{Cert, cert::CertBuilder, parse::Parse, serialize::Serialize};
@@ -67,7 +74,13 @@ pub fn new_one_cert() {
 
     cert.serialize(&mut file).unwrap();
 
-    let sequoia = Sequoia::new(dir.path(), f, user_home.path()).unwrap();
+    let sequoia = Sequoia::new(
+        dir.path(),
+        f,
+        user_home.path(),
+        &user_home.path().join(".gnupg"),
+    )
+    .unwrap();
 
     assert_eq!(1, sequoia.key_ring.len());
     assert_eq!(
@@ -155,7 +168,7 @@ pub fn verify_sign_sequoia_git_commit() {
     let mut c = Sequoia {
         user_key_id: fingerprint(),
         key_ring: HashMap::new(),
-        user_home: user_home.path().to_path_buf(),
+        gnupg_home: user_home.path().join(".gnupg"),
     };
     c.key_ring.insert(fingerprint(), cert());
 
@@ -189,7 +202,7 @@ pub fn verify_sign_sequoia_git_commit_invalid_signing_key() {
     let mut c = Sequoia {
         user_key_id: fingerprint(),
         key_ring: HashMap::new(),
-        user_home: user_home.path().to_path_buf(),
+        gnupg_home: user_home.path().join(".gnupg"),
     };
     c.key_ring.insert(fingerprint(), cert());
 
@@ -231,7 +244,7 @@ pub fn sign_string_sequoia() {
     let mut c = Sequoia {
         user_key_id: f,
         key_ring: HashMap::new(),
-        user_home: user_home.path().to_path_buf(),
+        gnupg_home: user_home.path().join(".gnupg"),
     };
 
     c.key_ring.insert(f, Arc::new(cert));
@@ -262,7 +275,7 @@ pub fn sign_then_verify_sequoia_with_signing_keys() {
     let mut c = Sequoia {
         user_key_id: f,
         key_ring: HashMap::new(),
-        user_home: user_home.path().to_path_buf(),
+        gnupg_home: user_home.path().join(".gnupg"),
     };
 
     c.key_ring.insert(f, Arc::new(cert));
@@ -297,7 +310,7 @@ pub fn sign_then_verify_sequoia_with_v6_signing_keys() {
     let mut c = Sequoia {
         user_key_id: f,
         key_ring: HashMap::new(),
-        user_home: user_home.path().to_path_buf(),
+        gnupg_home: user_home.path().join(".gnupg"),
     };
 
     c.key_ring.insert(f, Arc::new(cert));
@@ -330,7 +343,7 @@ pub fn sign_then_verify_sequoia_without_signing_keys() {
     let mut c = Sequoia {
         user_key_id: f,
         key_ring: HashMap::new(),
-        user_home: user_home.path().to_path_buf(),
+        gnupg_home: user_home.path().join(".gnupg"),
     };
 
     c.key_ring.insert(f, Arc::new(cert));
@@ -363,7 +376,7 @@ pub fn encrypt_then_decrypt_sequoia() {
     let mut c = Sequoia {
         user_key_id: f,
         key_ring: HashMap::new(),
-        user_home: user_home.path().to_path_buf(),
+        gnupg_home: user_home.path().join(".gnupg"),
     };
 
     c.key_ring.insert(f, Arc::new(cert));
@@ -412,7 +425,7 @@ pub fn encrypt_then_decrypt_sequoia_v6() {
     let mut c = Sequoia {
         user_key_id: f,
         key_ring: HashMap::new(),
-        user_home: user_home.path().to_path_buf(),
+        gnupg_home: user_home.path().join(".gnupg"),
     };
 
     c.key_ring.insert(f, cert);
@@ -424,4 +437,107 @@ pub fn encrypt_then_decrypt_sequoia_v6() {
     let result = c.decrypt_string(&result).unwrap();
 
     assert_eq!("test", result);
+}
+
+/// Where the shared `OpenPGP` certificate store, the one that `sq` and other sequoia based
+/// programs keep their public keys in, is located for a user with the home directory `home`.
+fn shared_cert_store(home: &Path) -> PathBuf {
+    if cfg!(target_os = "macos") {
+        home.join("Library")
+            .join("Application Support")
+            .join("pgp.cert.d")
+    } else {
+        home.join(".local").join("share").join("pgp.cert.d")
+    }
+}
+
+/// Stops the gpg-agents that were started for a test when it goes out of scope.
+struct GpgAgents(Vec<PathBuf>);
+
+impl Drop for GpgAgents {
+    fn drop(&mut self) {
+        for homedir in &self.0 {
+            let _ = Command::new("gpgconf")
+                .arg("--homedir")
+                .arg(homedir)
+                .args(["--kill", "all"])
+                .stderr(Stdio::null())
+                .status();
+        }
+    }
+}
+
+/// Reproduces the "no key for user found" error.
+///
+/// The setup is the one of a user that have their keys managed outside of ripasso:
+///  * the public key is in the shared sequoia certificate store, `pgp.cert.d`
+///  * the private key is only known to gpg-agent
+///  * `own_fingerprint` is configured to the fingerprint of that key
+///
+/// Nothing have been imported into ripasso's own key directory,
+/// `~/.local/share/ripasso/keys`, so that directory doesn't exist.
+#[cfg(unix)]
+#[test]
+pub fn decrypt_sequoia_public_key_in_cert_store_private_key_in_gpg_agent() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let home = tempdir().unwrap();
+
+    let (cert, _) = CertBuilder::new()
+        .add_userid("someone@example.org")
+        .add_transport_encryption_subkey()
+        .generate()
+        .unwrap();
+    let f: Fingerprint = cert.fingerprint().as_bytes().try_into().unwrap();
+
+    // The private key is handed over to gpg-agent, by importing it into gnupg.
+    let gnupg_home = home.path().join(".gnupg");
+    std::fs::create_dir(&gnupg_home).unwrap();
+    std::fs::set_permissions(&gnupg_home, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let _agents = GpgAgents(vec![gnupg_home.clone()]);
+
+    let mut gpg = Command::new("gpg")
+        .arg("--homedir")
+        .arg(&gnupg_home)
+        .args(["--batch", "--quiet", "--import"])
+        .stdin(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the gpg binary is needed to run this test");
+    let mut secret_key = vec![];
+    cert.as_tsk().serialize(&mut secret_key).unwrap();
+    gpg.stdin.take().unwrap().write_all(&secret_key).unwrap();
+    let output = gpg.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "gpg --import failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    // The public key is written to the shared certificate store, the files there are named
+    // after the fingerprint, with the first two hex digits as a directory.
+    let fingerprint_hex = hex::encode(f);
+    let cert_dir = shared_cert_store(home.path()).join(&fingerprint_hex[..2]);
+    std::fs::create_dir_all(&cert_dir).unwrap();
+    let mut file = std::fs::File::create(cert_dir.join(&fingerprint_hex[2..])).unwrap();
+    cert.clone()
+        .strip_secret_key_material()
+        .serialize(&mut file)
+        .unwrap();
+
+    // A password that is encrypted to the user.
+    let encryptor = Sequoia::from_values(
+        f,
+        HashMap::from([(f, Arc::new(cert.strip_secret_key_material()))]),
+        &gnupg_home,
+    );
+    let r = Recipient::from(&fingerprint_hex, &[], None, &encryptor).unwrap();
+    let ciphertext = encryptor.encrypt_string("test", &[r]).unwrap();
+
+    // This is how PasswordStore::new constructs the sequoia implementation.
+    let sequoia = Sequoia::new(&home.path().join(".local"), f, home.path(), &gnupg_home).unwrap();
+
+    let result = sequoia.decrypt_string(&ciphertext);
+
+    assert_eq!("test", result.unwrap());
 }

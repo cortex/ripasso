@@ -39,6 +39,7 @@ fn pop_list(password_dir: &Path) -> pass::Result<()> {
         None,
         CryptoImpl::GpgMe,
         None,
+        None,
     )?;
     let results = store.all_passwords().unwrap();
 

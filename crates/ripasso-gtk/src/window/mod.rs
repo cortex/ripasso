@@ -557,7 +557,8 @@ impl Window {
         self.imp().config_file.replace(config_file.clone());
 
         let incomplete = validate_stores_config(&config, paths.home.as_deref());
-        let (stores, failures) = get_stores(&config, paths.home.as_deref());
+        let (stores, failures) =
+            get_stores(&config, paths.home.as_deref(), paths.gnupg_home.as_deref());
 
         for (name, err) in &failures {
             self.error(&Error::from(format!("{name}: {err}")));
